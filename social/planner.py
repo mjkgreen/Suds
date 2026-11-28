@@ -112,6 +112,38 @@ def recent_music(history, n):
     return [r['music'].get('style') for r in reels[-n:]] if n else []
 
 
+def night_key(title):
+    """A night out's template: "Hana's going-away" and "{f}'s going-away" both give "{f}'s going-away"."""
+    return re.sub(r"^\w+'s ", "{f}'s ", title)
+
+
+def scenario_conflicts(history, sc, date):
+    """Why the demo-data scenario `sc` (scenario.py summary) can't be used on `date` (rule 7).
+
+    Shared with backend/scenario.py, which keeps generating until this is empty, so the
+    generator and this check can't disagree. History may be in any order.
+    """
+    if not sc or 'seed' not in sc:
+        return ['post has no "scenario" record (scenario.py summary)']
+    errs = []
+    history = sorted(history, key=lambda r: (r['date'], r.get('created_at', '')))
+    earlier = [r for r in history if r['date'] < date and r.get('scenario')]
+    if any(r['scenario'].get('seed') == sc['seed'] for r in history if r.get('scenario')):
+        errs.append('this scenario seed was used before')
+    if earlier and earlier[-1]['scenario'].get('city') == sc.get('city'):
+        errs.append(f'same city as the previous post ({sc.get("city")})')
+    first = lambda names: {n.split()[0] for n in names}
+    for r in earlier[-SCENARIO_GAP:]:
+        o = r['scenario']
+        for label, mine_, theirs in (('people', first(sc.get('cast', [])), first(o.get('cast', []))),
+                                     ('nights out', {night_key(t) for t in sc.get('nights', [])},
+                                      {night_key(t) for t in o.get('nights', [])}),
+                                     ('venues', set(sc.get('venues', [])), set(o.get('venues', [])))):
+            if mine_ & theirs:
+                errs.append(f'{label} reused from {r["date"]}: {", ".join(sorted(mine_ & theirs))}')
+    return errs
+
+
 def check(history, post):
     errs = []
     today = dt.date.fromisoformat(post['date'])
@@ -145,24 +177,7 @@ def check(history, post):
                 errs.append(f'music style {m["style"]!r} was used in the last {MUSIC_GAP} reels')
             if any(r.get('music') and track_id(r['music']) == track_id(m) for r in history):
                 errs.append('this exact music track was used before')
-    sc = post.get('scenario')
-    if not sc or 'seed' not in sc:
-        errs.append('post has no "scenario" record (scenario.py summary)')
-    else:
-        earlier = [r for r in history if r['date'] < post['date'] and r.get('scenario')]
-        if any(r['scenario'].get('seed') == sc['seed'] for r in history if r.get('scenario')):
-            errs.append('this scenario seed was used before')
-        if earlier and earlier[-1]['scenario'].get('city') == sc.get('city'):
-            errs.append(f'same city as the previous post ({sc.get("city")})')
-        first = lambda names: {n.split()[0] for n in names}
-        strip = lambda t: re.sub(r"^\w+'s ", "{f}'s ", t)
-        for r in earlier[-SCENARIO_GAP:]:
-            o = r['scenario']
-            for label, mine_, theirs in (('people', first(sc.get('cast', [])), first(o.get('cast', []))),
-                                         ('nights out', {strip(t) for t in sc.get('nights', [])}, {strip(t) for t in o.get('nights', [])}),
-                                         ('venues', set(sc.get('venues', [])), set(o.get('venues', [])))):
-                if mine_ & theirs:
-                    errs.append(f'{label} reused from {r["date"]}: {", ".join(sorted(mine_ & theirs))}')
+    errs += scenario_conflicts(history, post.get('scenario'), post['date'])
     used_photos = {u for r in history for u in r.get('photos', [])}
     again = used_photos & set(post.get('photos', []))
     if again:

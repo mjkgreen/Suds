@@ -35,7 +35,8 @@ repository checkout (`mjkgreen/Suds`, branch `main`). Everything you need is in
    `'1TmMBt8ficDoLdEGHsZZ8VxAP0FU0g421' in ancestors and title = 'post.json'`
    (follow `nextPageToken` until the results run out). Download every result. Each
    download is saved to a local file whose path the tool returns. Combine them all into
-   one JSON array in `social/out/history.json`. With no results, write `[]`.
+   one JSON array in `social/out/history.json`, in any order (the tools sort it by date).
+   With no results, write `[]`.
    (`social/out/` is git-ignored scratch space inside the repo; `rm -rf social/out` first,
    then `mkdir -p social/out`.)
 
@@ -55,6 +56,9 @@ repository checkout (`mjkgreen/Suds`, branch `main`). Everything you need is in
    It picks a new city, cast, venues, nights out and drinks, avoiding everything the recent
    posts used, and prints a summary. Keep that summary for `post.json`'s `scenario`. Every
    later step (the database, photo slots, captures) uses this scenario automatically.
+   It checks its own result with the planner's scenario rule and re-rolls until it passes,
+   so step 5 never refuses the scenario. If it exits with `no scenario passes the planner`,
+   that's a tooling bug: stop and report its output. Don't retry with your own seeds.
 
 4. **Write the words.** Read `social/capture/subjects/<subject>.js`: its
    `about` says what the subject shows, and `defaults` shows the shape.
@@ -93,8 +97,11 @@ repository checkout (`mjkgreen/Suds`, branch `main`). Everything you need is in
    post that reuses a person, night out, venue, city (back to back), scenario or photo from earlier posts,
    and an event outside its window or already posted this year.
    Run `python3 social/planner.py check social/out/history.json social/out/post.json`.
-   If it prints `REFUSED`, fix what it names (usually reword the hook) and check
-   again. Make at most 3 attempts. If it still refuses, stop and report why.
+   If it prints `REFUSED`, fix what it names (usually reword the hook or pick the next music
+   style) and check again. Make at most 3 attempts. If it still refuses, stop and report why.
+   A refusal of the scenario itself (people, nights out, venues, city or seed) means
+   `scenario.py` and the planner disagree. That's a tooling bug, not something to re-roll:
+   stop and report it.
 
 6. **Render.** `social/make_post.sh <type> <subject> social/out/copy.json social/out/post [<music style>]`.
    For a reel, replace `post.json`'s `music` with the whole of `social/out/post/reel.music.json`
