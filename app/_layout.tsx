@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useColorScheme } from 'nativewind';
 import { useThemeStore } from '@/stores/themeStore';
 import { useNotifications } from '@/hooks/useNotifications';
+import { useReviewPrompt } from '@/hooks/useReviewPrompt';
 import { useNotificationRealtime } from '@/hooks/useInAppNotifications';
 import { useSessionRealtime } from '@/hooks/useSessionRealtime';
 import { useLegalAgeGate } from '@/hooks/useLegalAgeGate';
@@ -73,6 +74,8 @@ function AuthGuard() {
   const canNavigate =
     !!session && !!profile?.onboarded && segs.length > 0 && segs[0] !== '(auth)';
   useNotifications({ userId: user?.id, ready: canNavigate });
+  // Ask for a rating the day after their first drink / night out.
+  useReviewPrompt(canNavigate);
   useNotificationRealtime();
   useSessionRealtime(user?.id);
 

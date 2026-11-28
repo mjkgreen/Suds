@@ -10,7 +10,7 @@ import { DrinkLog, DrinkType, LogDrinkFormData, isAlcoholicDrink } from '@/types
 import { useSessionStore } from '@/stores/sessionStore';
 import * as LiveActivityBridge from 'suds-live-activity-bridge';
 import { refreshLiveActivityCounts } from '@/hooks/useLiveActivity';
-import { maybeRequestReview } from '@/lib/reviewPrompt';
+import { markReviewEligible } from '@/lib/reviewPrompt';
 
 function capitalise(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -230,7 +230,7 @@ export function useLogDrink() {
     },
     onSuccess: (_data, { sessionId, formData }) => {
       updateLiveActivity(sessionId, formData.drink_type, formData.drink_name || capitalise(formData.drink_type), formData.quantity);
-      void maybeRequestReview();
+      void markReviewEligible();
     },
   });
 }
@@ -368,7 +368,7 @@ export function useQuickLogDrink() {
     },
     onSuccess: (_data, { sessionId, item }) => {
       updateLiveActivity(sessionId, item.drink_type, item.drink_name || capitalise(item.drink_type), item.quantity);
-      void maybeRequestReview();
+      void markReviewEligible();
     },
   });
 }
