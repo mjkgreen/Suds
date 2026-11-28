@@ -8,11 +8,11 @@ pattern from a seed, so no two posts share a track.
   python3 music.py <style|random> <seconds> <out.wav> [seed]   # try one out
   music.STYLES                                                 # style names
 
-make(style, duration, taps_s, out_wav, seed) -> signature dict
+make(style, duration, taps_s, out_wav, seed, outro_at) -> signature dict
   (style, key, mode, bpm, progression, seed), recorded in post.json so the
   planner can keep the music from repeating.
 """
-import json, sys, wave
+import json, math, sys, wave
 import numpy as np
 
 SR = 44100
@@ -158,16 +158,71 @@ def render(style, duration, seed=None, taps_s=()):
 
 def write_wav(x, path):
     with wave.open(path, 'wb') as w:
-        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR)
+        w.setnchannels(1 if x.ndim == 1 else x.shape[1]); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((x * 32767).astype(np.int16).tobytes())
 
 
-def make(style, duration, taps_s, out_wav, seed=None):
+def make(style, duration, taps_s, out_wav, seed=None, outro_at=None):
+    """outro_at: seconds where the end card starts; the Suds theme plays over it, fitted to the bed."""
     if style in (None, 'random'):
         style = str(np.random.default_rng(seed).choice(sorted(STYLES)))
     x, sig = render(style, duration, seed, taps_s)
+    if outro_at is not None:
+        x = with_theme(x, outro_at, sig)
     write_wav(x, out_wav)
     return sig
+
+
+THEME_DB = -2.0     # the sting's loudness against the bed's: a little under, so it doesn't jump out
+
+
+def _biquad(x, b, a):
+    y = np.empty_like(x); x1 = x2 = y1 = y2 = 0.0
+    b0, b1, b2 = b[0] / a[0], b[1] / a[0], b[2] / a[0]; a1, a2 = a[1] / a[0], a[2] / a[0]
+    for i in range(len(x)):
+        y0 = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2
+        x2, x1, y2, y1 = x1, x[i], y1, y0; y[i] = y0
+    return y
+
+
+def _power(ch):
+    """Mean power of channels (n, c) after K-weighting (ITU BS.1770, what LUFS uses), summed over channels."""
+    w = 2 * np.pi * 1500 / SR; A = 10 ** (4 / 40); al = np.sin(w) / np.sqrt(2); c = np.cos(w); r = 2 * np.sqrt(A) * al
+    shelf = ([A * ((A + 1) + (A - 1) * c + r), -2 * A * ((A - 1) + (A + 1) * c), A * ((A + 1) + (A - 1) * c - r)],
+             [(A + 1) - (A - 1) * c + r, 2 * ((A - 1) - (A + 1) * c), (A + 1) - (A - 1) * c - r])
+    w = 2 * np.pi * 38 / SR; al = np.sin(w); c = np.cos(w)                       # Q = 0.5
+    high = ([(1 + c) / 2, -(1 + c), (1 + c) / 2], [1 + al, -2 * c, 1 - al])
+    return sum(np.mean(_biquad(_biquad(ch[:, j], *shelf), *high) ** 2) for j in range(ch.shape[1])) + 1e-12
+
+
+def with_theme(bed, at, sig):
+    """Lay the Suds theme over the end card (starting at `at` s), fitted to the bed:
+
+    - key: transposed to the bed's key (a minor bed gets its relative major, so the
+      major-key hook stays in the bed's scale), by the smallest shift from G;
+    - tempo: one melody note per 16th note of the bed's beat;
+    - phase: the first note lands on the bed's first beat after the card starts,
+      and the bed fades out into that beat, so the handoff is in time and in tune;
+    - level: THEME_DB against the bed's loudness over the 8 s before the card.
+    Returns stereo (n, 2), as long as the bed."""
+    import theme
+    name, mode = sig['key'].split()
+    tonic = (NOTE_NAMES.index(name) + (3 if mode == 'minor' else 0)) % 12
+    shift = (tonic - 7 + 6) % 12 - 6
+    beat = 60 / sig['bpm']
+    first = math.ceil((at + 0.12) / beat - 1e-6) * beat     # absolute time of the first note
+    n = len(bed); t = np.arange(n) / SR
+    k = np.clip((t - (first - 0.6)) / 0.7, 0, 1)            # bed gone just after the first note
+    out = np.repeat((bed * 0.5 * (1 + np.cos(np.pi * k)))[:, None], 2, axis=1)
+    i = int(at * SR)
+    sting = theme.render(shift, beat / 4, first - at, (n - i) / SR)
+    ref = bed[max(0, i - 8 * SR):i]
+    if len(ref) > SR:
+        j = int((first - at) * SR)
+        sting = sting * np.sqrt(_power(np.repeat(ref[:, None], 2, axis=1)) / _power(sting[j:j + int(2.5 * SR)])) * 10 ** (THEME_DB / 20)
+    m = min(len(sting), n - i)
+    out[i:i + m] += sting[:m]
+    return out / max(1.0, np.abs(out).max() / 0.89)
 
 
 # ---------- styles ----------
