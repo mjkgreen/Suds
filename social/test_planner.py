@@ -194,5 +194,71 @@ class EventRules(unittest.TestCase):
         self.assertEqual(planner.check([], p), [])
 
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backend'))
+import scenario  # noqa: E402
+
+
+def day(n):
+    return (dt.date(2026, 11, 1) + dt.timedelta(days=n)).isoformat()
+
+
+class ScenarioMatchesPlanner(unittest.TestCase):
+    """scenario.py must only hand out scenarios planner.py accepts (it once didn't, 2026-11-28)."""
+
+    def test_night_key(self):
+        self.assertEqual(planner.night_key("Hana's going-away"), "{f}'s going-away")
+        self.assertEqual(planner.night_key("{f}'s going-away"), "{f}'s going-away")
+        self.assertEqual(planner.night_key('Trivia night'), 'Trivia night')
+
+    def test_filled_in_nights_are_avoided(self):
+        # history stores nights with the friend's name filled in
+        h = [{'date': day(0), 'scenario': {'seed': 1, 'city': 'Austin', 'cast': [], 'venues': [],
+                                            'nights': ["Hana's going-away", "Ben's birthday", "Ana's promotion"]}}]
+        for seed in range(1, 200):
+            keys = {planner.night_key(t) for t in scenario.summary(scenario.new(h, seed))['nights']}
+            self.assertFalse(keys & {"{f}'s going-away", "{f}'s birthday", "{f}'s promotion"}, seed)
+
+    def test_history_order_does_not_matter(self):
+        import random
+        h = []
+        for n in range(8):
+            sc, bad = scenario.generate(h, date=day(n))
+            h.append({'date': day(n), 'created_at': day(n) + 'T12:00:00Z', 'scenario': scenario.summary(sc)})
+        shuffled = h[:]
+        random.Random(3).shuffle(shuffled)
+        for seed in range(1, 100):
+            a = scenario.summary(scenario.new(h, seed))
+            self.assertEqual(a, scenario.summary(scenario.new(shuffled, seed)))
+            self.assertEqual(planner.scenario_conflicts(h, a, day(8)), planner.scenario_conflicts(shuffled, a, day(8)))
+
+    def test_daily_for_six_weeks(self):
+        # steady state: every day the generator finds a scenario the planner accepts, on the
+        # first try nearly always (a pool that's too small shows up as retries, then failure)
+        import random
+        h, retries = [], 0
+        for n in range(45):
+            shuffled = h[:]
+            random.Random(n).shuffle(shuffled)
+            first = scenario.summary(scenario.new(shuffled, 10_000 + n))
+            retries += bool(planner.scenario_conflicts(shuffled, first, day(n)))
+            sc, bad = scenario.generate(shuffled, date=day(n))
+            self.assertEqual(bad, [], day(n))
+            s = scenario.summary(sc)
+            self.assertEqual(planner.scenario_conflicts(h, s, day(n)), [])
+            h.append({'date': day(n), 'scenario': s})
+        self.assertLessEqual(retries, 2)
+
+    def test_cli_new_refuses_a_conflicting_seed(self):
+        with tempfile.TemporaryDirectory() as d:
+            sc = scenario.summary(scenario.new([], 42))
+            write(os.path.join(d, 'h.json'), [{'date': day(0), 'scenario': sc}])
+            run = lambda *a: subprocess.run([sys.executable, scenario.__file__, 'new', os.path.join(d, 'h.json'),
+                                             os.path.join(d, 'out.json'), *a, '--date', day(1)], capture_output=True, text=True)
+            self.assertEqual(run('42').returncode, 1)  # same seed (and everything else) as yesterday
+            ok = run()
+            self.assertEqual(ok.returncode, 0, ok.stderr)
+            self.assertEqual(json.loads(ok.stdout)['seed'], scenario.load(os.path.join(d, 'out.json'))['seed'])
+
+
 if __name__ == '__main__':
     unittest.main()

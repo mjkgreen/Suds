@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """Demo-data scenarios: a fresh cast, city, venues, nights out and drinks per post.
 
-  scenario.py new <history.json> <out.json> [seed] [--event <id>]
+  scenario.py new <history.json> <out.json> [seed] [--event <id>] [--date YYYY-MM-DD]
                                                     pick a scenario that avoids recent posts';
+                                                    it is checked with planner.py's own scenario rule
+                                                    and re-rolled until it passes (exit 1 if it can't);
+                                                    history may be in any order;
                                                     with an event (events.py), the night started on
                                                     camera is the event's and its drinks are featured
   scenario.py sql [scenario.json]                    the seed SQL for it (setup-db.sh runs this)
@@ -20,8 +23,12 @@ capture scripts can navigate (e.g. c003 is always "your" night out).
 import datetime as dt, json, os, random, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..'))
+import planner  # noqa: E402  (one source of truth for what counts as a repeat)
+
 DEFAULT_FILE = os.path.join(HERE, '..', 'out', 'scenario.json')
-AVOID_POSTS = 6  # cast, nights, venues and city of the last N posts are avoided
+AVOID_POSTS = planner.SCENARIO_GAP  # cast, nights, venues and city of the last N posts are avoided
+MAX_TRIES = 50  # seeds tried before giving up
 
 CITIES = {  # neighbourhood centres on land; venues land within ~600 m of one
     'Denver': [(39.7527, -104.9997), (39.7680, -104.9800), (39.7620, -105.0110), (39.7330, -104.9800), (39.7110, -104.9875)],
@@ -67,7 +74,14 @@ TYPE_LABEL = {'beer': 'Beer', 'wine': 'Wine', 'cocktail': 'Cocktail', 'cider': '
 NIGHTS = ["{f}'s birthday", 'Friday with the crew', 'Trivia night', 'Game day', 'Karaoke night', "{f}'s going-away",
           'Wine Wednesday', 'Patio season', 'Brewery hop', 'Date night', 'Work drinks', 'Reunion night',
           'Saturday catch-up', 'Housewarming after', 'Playoff watch party', 'First warm night out', 'Concert pre-game',
-          "{f}'s promotion", 'Book club (allegedly)', 'Rooftop sunset']
+          "{f}'s promotion", 'Book club (allegedly)', 'Rooftop sunset',
+          # the planner blocks every night of the last SCENARIO_GAP posts (4 each), so keep this list
+          # well above 4 * (SCENARIO_GAP + 1) = 28 or no scenario can pass
+          "{f}'s housewarming", "{f}'s new job", "{f}'s visit", 'Comedy show after', 'Pub quiz rematch',
+          'Sunday brunch', 'Long lunch', 'Gallery opening', 'Team trivia', 'Dinner then drinks', 'Neighbourhood crawl',
+          'Thursday unwind', 'Open mic night', 'Live jazz night', 'Taco Tuesday', 'Movie then a nightcap',
+          'Paint and sip', 'Tasting flight night', 'Late-night diner run', 'Bowling league', 'Patio reopening',
+          'Holiday market stroll', 'First snow drinks', 'Golden hour']
 NOTES = {
     'beer': ['New release is dangerously smooth', 'crisp one to start', 'tap list was stacked', 'patio pint'],
     'wine': ['wine bar finally reopened', 'split a bottle, no regrets', 'the good glasses came out'],
@@ -111,9 +125,13 @@ D = lambda n: f'00000000-0000-4000-b000-{n:012d}'
 S = lambda n: f'00000000-0000-4000-c000-{n:012d}'
 
 
+def chronological(history):
+    return sorted(history, key=lambda r: (r['date'], r.get('created_at', '')))
+
+
 def recent(history, key, n=AVOID_POSTS):
     out = set()
-    for r in history[-n:]:
+    for r in chronological(history)[-n:]:
         v = (r.get('scenario') or {}).get(key)
         out.update(v if isinstance(v, list) else ([v] if v else []))
     return out
@@ -143,7 +161,8 @@ def new(history, seed=None, event=None):
         venues.append({'name': name, 'street': rng.choice(STREETS), 'lat': round(clat + rng.uniform(-.006, .006), 5),
                        'lng': round(clng + rng.uniform(-.007, .007), 5)})
     friend_first = lambda i: people[i]['name'].split()[0]
-    titles = [t for t in NIGHTS if t.format(f='') not in {u.format(f='') for u in used_nights}] or NIGHTS
+    used_keys = {planner.night_key(u) for u in used_nights}
+    titles = [t for t in NIGHTS if planner.night_key(t) not in used_keys] or NIGHTS
     rng.shuffle(titles)
     fmt = lambda t, i: t.format(f=friend_first(i))
     menu = list(MENU)
@@ -296,6 +315,24 @@ def summary(sc):
             'venues': [v['name'] for v in sc['venues']], 'event': sc.get('event')}
 
 
+def generate(history, seed=None, event=None, date=None, tries=MAX_TRIES):
+    """A scenario planner.py will accept on `date`: returns (scenario, conflicts).
+
+    With a fixed seed there is one try; otherwise fresh seeds are tried until
+    planner.scenario_conflicts is empty. `conflicts` is empty on success.
+    """
+    date = date or dt.date.today().isoformat()
+    full = chronological(history)
+    history = [r for r in full if r['date'] < date]
+    rng = random.SystemRandom()
+    for _ in range(1 if seed is not None else tries):
+        sc = new(history, seed if seed is not None else rng.randrange(1, 2**31), event)
+        conflicts = planner.scenario_conflicts(full, summary(sc), date)
+        if not conflicts:
+            return sc, []
+    return sc, conflicts
+
+
 def load(path=None):
     path = path or DEFAULT_FILE
     if os.path.exists(path):
@@ -314,8 +351,14 @@ if __name__ == '__main__':
             sys.path.insert(0, os.path.join(HERE, '..'))
             import events
             ev = events.BY_ID[ev_id]
-        h = json.load(open(a[1])) if os.path.exists(a[1]) and os.path.getsize(a[1]) else []
-        sc = new(h, int(a[3]) if len(a) > 3 else None, ev)
+        date = None
+        if '--date' in a:
+            i = a.index('--date'); date = a[i + 1]; del a[i:i + 2]
+        h = planner.load_history(a[1]) if not (os.path.isfile(a[1]) and not os.path.getsize(a[1])) else []
+        sc, conflicts = generate(h, int(a[3]) if len(a) > 3 else None, ev, date)
+        if conflicts:
+            print('no scenario passes the planner:\n - ' + '\n - '.join(conflicts), file=sys.stderr)
+            sys.exit(1)
         json.dump(sc, open(a[2], 'w'), indent=1, ensure_ascii=False)
         print(json.dumps(summary(sc), ensure_ascii=False))
     elif a[0] == 'sql':
