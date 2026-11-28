@@ -5,6 +5,7 @@ import { useSessionStore } from '@/stores/sessionStore';
 import { Session, SessionWithRole } from '@/types/models';
 import { useLiveActivity, resumeActivity } from './useLiveActivity';
 import * as LiveActivityBridge from 'suds-live-activity-bridge';
+import { maybeRequestReview } from '@/lib/reviewPrompt';
 
 export function useActiveSession() {
   return useSessionStore((s) => s.activeSession);
@@ -64,6 +65,8 @@ export function useEndSession() {
     },
     onSuccess: () => {
       endActivity();
+      // First night out wrapped up: a good moment to ask for a rating.
+      void maybeRequestReview();
     },
     onError: (_err, _sessionId, context) => {
       context?.rollback();
