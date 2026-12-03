@@ -5,7 +5,8 @@
 #
 # Needs a local Postgres with PostGIS and a superuser, e.g.:
 #   PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm run db:types
-# DB_URL overrides the connection `supabase gen types` uses.
+# DB_URL overrides the connection `supabase gen types` uses (a scratch local
+# database, so no SSL: CI's Postgres container doesn't offer it).
 #
 # CI runs this and fails if the result differs from the committed file, so
 # run it whenever you add a migration.
@@ -17,7 +18,7 @@ SUPABASE_CLI=supabase@2.122.1
 OXFMT=oxfmt@0.81.0
 
 DB=${TEST_DB:-suds_test}
-DB_URL=${DB_URL:-"postgresql://${PGUSER:-postgres}:${PGPASSWORD:-postgres}@${PGHOST:-localhost}:${PGPORT:-5432}/$DB"}
+DB_URL=${DB_URL:-"postgresql://${PGUSER:-postgres}:${PGPASSWORD:-postgres}@${PGHOST:-localhost}:${PGPORT:-5432}/$DB?sslmode=disable"}
 OUT=src/types/database.generated.ts
 
 bash supabase/tests/run.sh
