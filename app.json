@@ -82,6 +82,14 @@
           "microphonePermission": "Suds uses your microphone to record sound with drink videos."
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Suds uses your camera to add photos and videos to drink logs.",
+          "microphonePermission": "Suds uses your microphone to record sound with drink videos.",
+          "recordAudioAndroid": true
+        }
+      ],
       "expo-font",
       [
         "@react-native-google-signin/google-signin",

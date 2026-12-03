@@ -1,20 +1,22 @@
 import Head from 'expo-router/head';
 import * as Haptics from "expo-haptics";
-import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
+import { useFocusEffect, useIsFocused, useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Platform, Pressable, Text, View } from "react-native";
 import { KeyboardAwareScrollView, KeyboardToolbar } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/common/Button";
+import { CameraCapture } from "@/components/drink/CameraCapture";
 import { DrinkFormBody } from "@/components/drink/DrinkFormBody";
 import { useForm } from "react-hook-form";
 import { useLogDrink } from "@/hooks/useDrinkLog";
 import { useLocation } from "@/hooks/useLocation";
 import { useMediaPicker } from "@/hooks/useMediaPicker";
-import { useActiveSession, useEndSession } from "@/hooks/useSession";
+import { useActiveSession, useEndSession, useSessionDrinks } from "@/hooks/useSession";
 import { useAuthStore } from "@/stores/authStore";
 import { usePrefsStore } from "@/stores/prefsStore";
 import { resolveLocationName } from "@/utils/locationPrivacy";
+import { backfillFromPhoto, PhotoMeta, shouldOpenCamera } from "@/lib/capture";
 import { LocalMedia, MAX_MEDIA } from "@/lib/media";
 import { LogDrinkFormData, TaggedUser } from "@/types/models";
 
@@ -33,9 +35,12 @@ export default function LogScreen() {
   const router = useRouter();
   const { user } = useAuthStore();
   const { mutateAsync: logDrink } = useLogDrink();
-  const { getCurrentLocation } = useLocation();
+  const { getCurrentLocation, getLocationAt } = useLocation();
   const activeSession = useActiveSession();
   const { mutateAsync: endSession, isPending: isEnding } = useEndSession();
+  const { data: sessionDrinks } = useSessionDrinks(activeSession?.id);
+  const myDrinksThisNight = ((sessionDrinks ?? []) as { user_id: string }[]).filter((d) => d.user_id === user?.id).length;
+  const isFocused = useIsFocused();
 
   const { locationEnabled, hideAddresses } = usePrefsStore();
 
@@ -45,10 +50,34 @@ export default function LogScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [locationClearedByUser, setLocationClearedByUser] = useState(false);
 
+  // Camera-first: + opens a live camera for the first drink of a night (or
+  // outside one); the form comes after a shot or a skip. Later rounds in a
+  // night out go straight to the form.
+  const latest = useRef({ hasMedia: false, inNightOut: !!activeSession, myDrinksThisNight });
+  latest.current = { hasMedia: photos.length > 0, inNightOut: !!activeSession, myDrinksThisNight };
+  const decideStage = (): "camera" | "form" =>
+    shouldOpenCamera({
+      isWeb: Platform.OS === "web",
+      hasMedia: latest.current.hasMedia,
+      inNightOut: latest.current.inNightOut,
+      myDrinksThisNight: latest.current.myDrinksThisNight,
+    })
+      ? "camera"
+      : "form";
+  const [stage, setStage] = useState<"camera" | "form">(decideStage);
+  // Set once a library photo has decided this drink's time/place, so the
+  // live GPS lookup doesn't overwrite it.
+  const placeFromPhoto = useRef(false);
+  const backfilled = useRef(false);
+
   const insets = useSafeAreaInsets();
-  const { pickFromLibrary, takePhoto, recordVideo, processing, cropper } = useMediaPicker((media) =>
-    setPhotos((prev) => [...prev, media]),
-  );
+  const {
+    pickFromLibrary, takePhoto, recordVideo, addCapturedPhoto, addCapturedVideo, processing, cropping, cropper,
+  } = useMediaPicker((media, meta) => {
+    setPhotos((prev) => [...prev, media]);
+    setStage("form");
+    if (meta) void applyPhotoMeta(meta);
+  });
 
   const params = useLocalSearchParams<{ lat?: string; lng?: string; name?: string }>();
 
@@ -71,11 +100,20 @@ export default function LogScreen() {
     }
   }, [params.lat, params.lng, params.name]);
 
+  // Each visit decides afresh (the tab stays mounted between visits). Only on
+  // arrival: counts changing while you're here shouldn't yank the screen.
+  useFocusEffect(
+    useCallback(() => {
+      if (!latest.current.hasMedia) setStage(decideStage());
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []),
+  );
+
   useFocusEffect(
     useCallback(() => {
       if (locationEnabled && !locationClearedByUser && !params.lat && !params.lng && !locationName) {
         getCurrentLocation().then((result) => {
-          if (result) {
+          if (result && !placeFromPhoto.current) {
             const { name, lat, lng } = resolveLocationName(result, hideAddresses);
 
             setValue("location_name", name);
@@ -86,6 +124,29 @@ export default function LogScreen() {
       }
     }, [locationEnabled, hideAddresses, locationClearedByUser, params.lat, params.lng, locationName]),
   );
+
+  /**
+   * A library photo from earlier (say, last night) means the drink happened
+   * then and there: log it at the photo's time and place. Only the first
+   * photo decides; anything the user changes afterwards stands.
+   */
+  async function applyPhotoMeta(meta: PhotoMeta) {
+    if (backfilled.current) return;
+    const earlier = backfillFromPhoto(meta, new Date());
+    if (!earlier?.takenAt) return;
+    backfilled.current = true;
+    setValue("logged_at", earlier.takenAt.toISOString());
+    if (earlier.lat == null || earlier.lng == null) return;
+    placeFromPhoto.current = true;
+    const { lat, lng } = earlier;
+    const result = await getLocationAt(lat, lng);
+    const place = result
+      ? resolveLocationName(result, hideAddresses)
+      : { name: `${lat.toFixed(4)}, ${lng.toFixed(4)}`, lat, lng };
+    setValue("location_name", place.name);
+    setValue("location_lat", place.lat);
+    setValue("location_lng", place.lng);
+  }
 
   async function handleAddPhoto() {
     if (photos.length >= MAX_MEDIA || processing) return;
@@ -108,10 +169,18 @@ export default function LogScreen() {
     setError(null);
     setSubmitting(true);
     try {
+      // A drink backfilled from a photo taken before tonight's night out
+      // started isn't part of it.
+      const fromBeforeTonight =
+        backfilled.current &&
+        !!activeSession &&
+        !!data.logged_at &&
+        new Date(data.logged_at).getTime() < new Date(activeSession.started_at).getTime();
+      const inThisNight = !!activeSession && !fromBeforeTonight;
       await logDrink({
         userId: user.id,
         formData: data,
-        sessionId: activeSession?.id ?? null,
+        sessionId: inThisNight ? activeSession!.id : null,
         media: photos,
         taggedUserIds: taggedUsers.map((u) => u.id),
       });
@@ -122,12 +191,32 @@ export default function LogScreen() {
       setPhotos([]);
       setTaggedUsers([]);
       setLocationClearedByUser(false);
+      placeFromPhoto.current = false;
+      backfilled.current = false;
       router.replace("/(tabs)/feed");
     } catch (err: any) {
       setError(err.message ?? "Something went wrong.");
     } finally {
       setSubmitting(false);
     }
+  }
+
+  if (stage === "camera") {
+    return (
+      <>
+        <CameraCapture
+          active={isFocused && !cropping}
+          topInset={activeSession ? 0 : insets.top}
+          busy={processing}
+          onPhoto={addCapturedPhoto}
+          onVideo={addCapturedVideo}
+          onPickLibrary={pickFromLibrary}
+          onSkip={() => setStage("form")}
+          onClose={() => router.back()}
+        />
+        {cropper}
+      </>
+    );
   }
 
   return (
