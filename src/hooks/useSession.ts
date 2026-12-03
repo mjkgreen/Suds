@@ -5,6 +5,7 @@ import { useSessionStore } from '@/stores/sessionStore';
 import { Session, SessionWithRole } from '@/types/models';
 import { useLiveActivity, resumeActivity } from './useLiveActivity';
 import * as LiveActivityBridge from 'suds-live-activity-bridge';
+import { markReviewEligible } from '@/lib/reviewPrompt';
 
 export function useActiveSession() {
   return useSessionStore((s) => s.activeSession);
@@ -29,6 +30,8 @@ export function useStartSession() {
       setActiveSession(session);
       queryClient.invalidateQueries({ queryKey: ['feed'] });
       startActivity({ sessionTitle: session.title ?? 'Session', drinkCount: 0 });
+      // Counts even if the night later ends automatically (server-side).
+      void markReviewEligible();
     },
   });
 }
@@ -64,6 +67,7 @@ export function useEndSession() {
     },
     onSuccess: () => {
       endActivity();
+      void markReviewEligible();
     },
     onError: (_err, _sessionId, context) => {
       context?.rollback();
