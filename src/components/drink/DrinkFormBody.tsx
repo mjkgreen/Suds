@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Control, Controller, UseFormSetValue, UseFormWatch } from "react-hook-form";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
+import { useColorScheme } from "nativewind";
 import { LocationPicker } from "@/components/common/LocationPicker";
 import { ScrollPicker } from "@/components/common/ScrollPicker";
 import { SimpleDateTimePicker } from "@/components/common/SimpleDateTimePicker";
@@ -18,6 +19,10 @@ import { LogDrinkFormData } from "@/types/models";
 
 const MAX_PHOTOS = MAX_MEDIA;
 const THUMB_HEIGHT = 90;
+// Icons take a plain colour: a CSS variable like hsl(var(--muted-foreground))
+// isn't resolved for them and renders black. These match --muted-foreground.
+const MUTED_ICON = { light: "#6b7280", dark: "#9ca3af" };
+const PRIMARY = "#f59e0b";
 
 const RATING_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const QUANTITY_OPTIONS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20];
@@ -66,6 +71,8 @@ export function DrinkFormBody({
   isInSession = false,
 }: DrinkFormBodyProps) {
   const [ratingPickerVisible, setRatingPickerVisible] = useState(false);
+  const { colorScheme } = useColorScheme();
+  const mutedIcon = MUTED_ICON[colorScheme === "dark" ? "dark" : "light"];
   const [quantityPickerVisible, setQuantityPickerVisible] = useState(false);
   const catalog = useDrinkCatalog();
 
@@ -96,7 +103,7 @@ export function DrinkFormBody({
             className="bg-card border-2 border-dashed border-border rounded-xl py-8 items-center active:bg-accent"
             onPress={onAddPhoto}
           >
-            <Ionicons name="camera-outline" size={30} color="hsl(var(--muted-foreground))" />
+            <Ionicons name="camera-outline" size={30} color={PRIMARY} />
             <Text className="text-foreground text-sm font-semibold mt-1">Add a photo or video</Text>
             <Text className="text-muted-foreground text-xs mt-0.5">Up to {MAX_PHOTOS}</Text>
           </Pressable>
@@ -154,7 +161,7 @@ export function DrinkFormBody({
                 className="bg-card border-2 border-dashed border-border rounded-xl items-center justify-center active:bg-accent"
                 onPress={onAddPhoto}
               >
-                <Ionicons name="add" size={22} color="hsl(var(--muted-foreground))" />
+                <Ionicons name="add" size={22} color={mutedIcon} />
                 <Text className="text-muted-foreground text-[10px] mt-0.5">Add</Text>
               </Pressable>
             )}
