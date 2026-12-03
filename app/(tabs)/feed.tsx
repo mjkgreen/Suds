@@ -50,9 +50,9 @@ const FeedSessionCard = React.memo(function FeedSessionCard({
   }, [endSession, activeSessionId]);
 
   const onQuickLog = useCallback(
-    (item: FeedItem) => {
-      if (!userId || !activeSessionId) return Promise.resolve();
-      return quickLogDrink({ userId, item, sessionId: activeSessionId });
+    async (item: FeedItem) => {
+      if (!userId || !activeSessionId) return;
+      await quickLogDrink({ userId, item, sessionId: activeSessionId });
     },
     [quickLogDrink, userId, activeSessionId]
   );

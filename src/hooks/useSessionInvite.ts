@@ -1,37 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert } from 'react-native';
 import { supabase } from '@/lib/supabase';
-import { SessionWithRole } from '@/types/models';
+import { InvitePreviewData, SessionWithRole } from '@/types/models';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useActiveSession, useLeaveSession } from '@/hooks/useSession';
-
-interface InvitePreviewData {
-  invite: {
-    id: string;
-    session_id: string;
-    inviter_id: string;
-    invitee_id: string;
-    status: string;
-    token: string;
-    expires_at: string;
-  };
-  session: {
-    id: string;
-    user_id: string;
-    title: string | null;
-    started_at: string;
-    ended_at: string | null;
-    created_at: string;
-  };
-  inviter: {
-    id: string;
-    username: string;
-    display_name: string | null;
-    avatar_url: string | null;
-  };
-  error?: string;
-}
 
 export function useInviteByToken(token: string | undefined) {
   return useQuery({

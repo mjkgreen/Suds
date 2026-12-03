@@ -23,7 +23,10 @@ const CATEGORY_LABELS: Record<BadgeCategory, string> = {
     last_call: 'Last Call',
     early_bird: 'Early Bird',
     weekend_warrior: 'Weekend Warrior',
-    school_night: 'School Night Pro'
+    school_night: 'School Night Pro',
+    keeping_pace: 'Keeping Pace',
+    hydrated: 'Hydrated',
+    consistency_king: 'Consistency King',
 };
 
 export function BadgePicker({

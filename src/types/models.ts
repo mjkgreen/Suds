@@ -354,3 +354,31 @@ export type LogDrinkFormData = {
   logged_at?: string;
   ended_at?: string;
 };
+
+/** What get_invite_preview returns. */
+export interface InvitePreviewData {
+  invite: {
+    id: string;
+    session_id: string;
+    inviter_id: string;
+    invitee_id: string;
+    status: string;
+    token: string;
+    expires_at: string;
+  };
+  session: {
+    id: string;
+    user_id: string;
+    title: string | null;
+    started_at: string;
+    ended_at: string | null;
+    created_at: string;
+  };
+  inviter: {
+    id: string;
+    username: string;
+    display_name: string | null;
+    avatar_url: string | null;
+  };
+  error?: string;
+}

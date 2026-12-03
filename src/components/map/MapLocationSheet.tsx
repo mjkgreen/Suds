@@ -4,13 +4,14 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { Avatar } from '@/components/common/Avatar';
 import { DrinkIcon } from '@/components/icons/DrinkIcon';
 import { DRINK_TYPE_MAP } from '@/lib/constants';
-import { DrinkLogWithSessionAndProfile, DrinkType } from '@/types/models';
+import { DrinkType } from '@/types/models';
+import { MapLog } from '@/lib/mapData';
 import { groupMapLocation, MapLocationEntry } from '@/lib/mapData';
 import { formatDateTime } from '@/utils/dateHelpers';
 import { getDisplayName, getUsername } from '@/utils/profileHelpers';
 
 interface MapLocationSheetProps {
-  items: DrinkLogWithSessionAndProfile[];
+  items: MapLog[];
   onClose: () => void;
   onViewSession: (sessionId: string) => void;
   onViewDrink: (drinkId: string) => void;

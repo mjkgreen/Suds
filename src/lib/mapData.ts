@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { Coordinate, DrinkLog, DrinkLogWithSessionAndProfile, SessionWithLogs } from '@/types/models';
+import { Coordinate, DrinkLog, DrinkLogWithSessionAndProfile, Profile, SessionWithLogs } from '@/types/models';
 
 /**
  * Data for the map screen (app/(tabs)/map.tsx and map.web.tsx).
@@ -14,7 +14,12 @@ import { Coordinate, DrinkLog, DrinkLogWithSessionAndProfile, SessionWithLogs } 
  * via_night_out_only: it's from a member I don't follow, so it only shows
  * because we shared that night out.
  */
-export type MapLog = DrinkLogWithSessionAndProfile & { in_my_night_out?: boolean; via_night_out_only?: boolean };
+/** A drink on the map. Only the profile fields LOG_SELECT asks for are present. */
+export type MapLog = Omit<DrinkLogWithSessionAndProfile, 'profile'> & {
+  profile?: Pick<Profile, 'id' | 'username' | 'display_name' | 'avatar_url'> | null;
+  in_my_night_out?: boolean;
+  via_night_out_only?: boolean;
+};
 
 /** A night out's route, flagged when I'm a member of it. */
 export type MapSession = SessionWithLogs & { is_member?: boolean };
