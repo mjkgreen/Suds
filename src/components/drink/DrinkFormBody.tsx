@@ -3,6 +3,7 @@ import React, { useState } from "react";
 import { Control, Controller, UseFormSetValue, UseFormWatch } from "react-hook-form";
 import { ActivityIndicator, Pressable, Text, TextInput, View } from "react-native";
 import { Image } from "expo-image";
+import { useColorScheme } from "nativewind";
 import { LocationPicker } from "@/components/common/LocationPicker";
 import { ScrollPicker } from "@/components/common/ScrollPicker";
 import { SimpleDateTimePicker } from "@/components/common/SimpleDateTimePicker";
@@ -18,6 +19,10 @@ import { LogDrinkFormData } from "@/types/models";
 
 const MAX_PHOTOS = MAX_MEDIA;
 const THUMB_HEIGHT = 90;
+// Icons take a plain colour: a CSS variable like hsl(var(--muted-foreground))
+// isn't resolved for them and renders black. These match --muted-foreground.
+const MUTED_ICON = { light: "#6b7280", dark: "#9ca3af" };
+const PRIMARY = "#f59e0b";
 
 const RATING_OPTIONS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const QUANTITY_OPTIONS = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20];
@@ -66,6 +71,8 @@ export function DrinkFormBody({
   isInSession = false,
 }: DrinkFormBodyProps) {
   const [ratingPickerVisible, setRatingPickerVisible] = useState(false);
+  const { colorScheme } = useColorScheme();
+  const mutedIcon = MUTED_ICON[colorScheme === "dark" ? "dark" : "light"];
   const [quantityPickerVisible, setQuantityPickerVisible] = useState(false);
   const catalog = useDrinkCatalog();
 
@@ -85,6 +92,83 @@ export function DrinkFormBody({
 
   return (
     <>
+      {/* Photos & videos first: a photo is the default, not an extra */}
+      <View className="px-6 mt-4">
+        <View className="flex-row items-center justify-between mb-2">
+          <Text className="text-foreground font-semibold">Photos & Videos</Text>
+          <Text className="text-muted-foreground text-xs">{previews.length}/{MAX_PHOTOS}</Text>
+        </View>
+        {previews.length === 0 && !addingMedia ? (
+          <Pressable
+            className="bg-card border-2 border-dashed border-border rounded-xl py-8 items-center active:bg-accent"
+            onPress={onAddPhoto}
+          >
+            <Ionicons name="camera-outline" size={30} color={PRIMARY} />
+            <Text className="text-foreground text-sm font-semibold mt-1">Add a photo or video</Text>
+            <Text className="text-muted-foreground text-xs mt-0.5">Up to {MAX_PHOTOS}</Text>
+          </Pressable>
+        ) : (
+          <View className="flex-row flex-wrap gap-2">
+            {previews.map((preview, index) => {
+              const thumbWidth = Math.round(THUMB_HEIGHT * mediaAspect(preview));
+              const isVideo = preview.type === "video";
+              const thumbUri = isVideo ? preview.posterUri : preview.uri;
+              return (
+                <View key={index} style={{ width: thumbWidth, height: THUMB_HEIGHT }} className="relative">
+                  {thumbUri ? (
+                    <Image
+                      source={{ uri: thumbUri }}
+                      style={{ width: thumbWidth, height: THUMB_HEIGHT, borderRadius: 10 }}
+                      contentFit="cover"
+                    />
+                  ) : (
+                    <View
+                      style={{ width: thumbWidth, height: THUMB_HEIGHT, borderRadius: 10 }}
+                      className="bg-black items-center justify-center"
+                    >
+                      <Ionicons name="videocam" size={22} color="#fff" />
+                    </View>
+                  )}
+                  {isVideo && (
+                    <View className="absolute bottom-1 left-1 flex-row items-center bg-black/60 rounded-full px-1.5 py-0.5">
+                      <Ionicons name="play" size={10} color="#fff" />
+                      {preview.duration ? (
+                        <Text className="text-white text-[10px] ml-0.5">{formatClipLength(preview.duration)}</Text>
+                      ) : null}
+                    </View>
+                  )}
+                  <Pressable
+                    className="absolute top-1 right-1 bg-black/60 rounded-full p-0.5"
+                    onPress={() => onRemovePhoto(index)}
+                    hitSlop={8}
+                  >
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              );
+            })}
+            {addingMedia && (
+              <View
+                style={{ width: THUMB_HEIGHT, height: THUMB_HEIGHT }}
+                className="bg-card border border-border rounded-xl items-center justify-center"
+              >
+                <ActivityIndicator size="small" color="#f59e0b" />
+              </View>
+            )}
+            {!addingMedia && previews.length < MAX_PHOTOS && (
+              <Pressable
+                style={{ width: THUMB_HEIGHT, height: THUMB_HEIGHT }}
+                className="bg-card border-2 border-dashed border-border rounded-xl items-center justify-center active:bg-accent"
+                onPress={onAddPhoto}
+              >
+                <Ionicons name="add" size={22} color={mutedIcon} />
+                <Text className="text-muted-foreground text-[10px] mt-0.5">Add</Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+      </View>
+
       {/* Event Name — hidden when already in an active session */}
       {!isInSession && (
         <View className="px-6 mt-4 mb-2">
@@ -248,82 +332,6 @@ export function DrinkFormBody({
               />
             )}
           />
-        </View>
-
-        {/* Photos */}
-        <View>
-          <View className="flex-row items-center justify-between mb-2">
-            <Text className="text-foreground font-semibold">Photos & Videos (optional)</Text>
-            <Text className="text-muted-foreground text-xs">{previews.length}/{MAX_PHOTOS}</Text>
-          </View>
-          {previews.length === 0 && !addingMedia ? (
-            <Pressable
-              className="bg-card border-2 border-dashed border-border rounded-xl py-6 items-center active:bg-accent"
-              onPress={onAddPhoto}
-            >
-              <Ionicons name="camera-outline" size={24} color="hsl(var(--muted-foreground))" />
-              <Text className="text-muted-foreground text-xs mt-1">Add up to 3 photos or videos</Text>
-            </Pressable>
-          ) : (
-            <View className="flex-row flex-wrap gap-2">
-              {previews.map((preview, index) => {
-                const thumbWidth = Math.round(THUMB_HEIGHT * mediaAspect(preview));
-                const isVideo = preview.type === "video";
-                const thumbUri = isVideo ? preview.posterUri : preview.uri;
-                return (
-                  <View key={index} style={{ width: thumbWidth, height: THUMB_HEIGHT }} className="relative">
-                    {thumbUri ? (
-                      <Image
-                        source={{ uri: thumbUri }}
-                        style={{ width: thumbWidth, height: THUMB_HEIGHT, borderRadius: 10 }}
-                        contentFit="cover"
-                      />
-                    ) : (
-                      <View
-                        style={{ width: thumbWidth, height: THUMB_HEIGHT, borderRadius: 10 }}
-                        className="bg-black items-center justify-center"
-                      >
-                        <Ionicons name="videocam" size={22} color="#fff" />
-                      </View>
-                    )}
-                    {isVideo && (
-                      <View className="absolute bottom-1 left-1 flex-row items-center bg-black/60 rounded-full px-1.5 py-0.5">
-                        <Ionicons name="play" size={10} color="#fff" />
-                        {preview.duration ? (
-                          <Text className="text-white text-[10px] ml-0.5">{formatClipLength(preview.duration)}</Text>
-                        ) : null}
-                      </View>
-                    )}
-                    <Pressable
-                      className="absolute top-1 right-1 bg-black/60 rounded-full p-0.5"
-                      onPress={() => onRemovePhoto(index)}
-                      hitSlop={8}
-                    >
-                      <Ionicons name="close" size={14} color="#fff" />
-                    </Pressable>
-                  </View>
-                );
-              })}
-              {addingMedia && (
-                <View
-                  style={{ width: THUMB_HEIGHT, height: THUMB_HEIGHT }}
-                  className="bg-card border border-border rounded-xl items-center justify-center"
-                >
-                  <ActivityIndicator size="small" color="#f59e0b" />
-                </View>
-              )}
-              {!addingMedia && previews.length < MAX_PHOTOS && (
-                <Pressable
-                  style={{ width: THUMB_HEIGHT, height: THUMB_HEIGHT }}
-                  className="bg-card border-2 border-dashed border-border rounded-xl items-center justify-center active:bg-accent"
-                  onPress={onAddPhoto}
-                >
-                  <Ionicons name="add" size={22} color="hsl(var(--muted-foreground))" />
-                  <Text className="text-muted-foreground text-[10px] mt-0.5">Add</Text>
-                </Pressable>
-              )}
-            </View>
-          )}
         </View>
 
         {/* Notes */}

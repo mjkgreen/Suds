@@ -23,6 +23,35 @@ interface LocationResult {
   nearby: PlaceSuggestion[];
 }
 
+/** Names a spot: the venue right there if there is one, else the building/address. */
+async function describe(lat: number, lng: number): Promise<LocationResult> {
+  // Nominatim resolves the nearest building/POI, so a bar comes back as the
+  // bar's name; expo-location's reverse geocode (mostly address-only) is the
+  // offline/rate-limited fallback.
+  const [nominatim, address, nearby] = await Promise.all([
+    reverseGeocode(lat, lng),
+    Location.reverseGeocodeAsync({ latitude: lat, longitude: lng })
+      .then((results) => results[0] as Location.LocationGeocodedAddress | undefined)
+      .catch(() => undefined),
+    nearbyPlaces({ lat, lng }).catch(() => [] as PlaceSuggestion[]),
+  ]);
+
+  // Apple Maps / Photon know venues (hotels, bars) better than the
+  // nearest-building reverse geocode, so a venue right here wins.
+  const closest = nearby[0];
+  const venue = closest && (closest.distance ?? Infinity) <= AUTO_VENUE_METRES ? closest : null;
+
+  const name = venue
+    ? venue.name
+    : nominatim
+    ? extractNominatimName(nominatim.display_name, nominatim.address, nominatim.name)
+    : address
+      ? extractGPSName(address)
+      : undefined;
+
+  return { lat, lng, name, address, nominatim, venue, nearby };
+}
+
 export function useLocation() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,32 +69,7 @@ export function useLocation() {
         accuracy: Location.Accuracy.Balanced,
       });
       const { latitude: lat, longitude: lng } = location.coords;
-
-      // Nominatim resolves the nearest building/POI, so a bar comes back as the
-      // bar's name; expo-location's reverse geocode (mostly address-only) is the
-      // offline/rate-limited fallback.
-      const [nominatim, address, nearby] = await Promise.all([
-        reverseGeocode(lat, lng),
-        Location.reverseGeocodeAsync({ latitude: lat, longitude: lng })
-          .then((results) => results[0] as Location.LocationGeocodedAddress | undefined)
-          .catch(() => undefined),
-        nearbyPlaces({ lat, lng }).catch(() => [] as PlaceSuggestion[]),
-      ]);
-
-      // Apple Maps / Photon know venues (hotels, bars) better than the
-      // nearest-building reverse geocode, so a venue right here wins.
-      const closest = nearby[0];
-      const venue = closest && (closest.distance ?? Infinity) <= AUTO_VENUE_METRES ? closest : null;
-
-      const name = venue
-        ? venue.name
-        : nominatim
-        ? extractNominatimName(nominatim.display_name, nominatim.address, nominatim.name)
-        : address
-          ? extractGPSName(address)
-          : undefined;
-
-      return { lat, lng, name, address, nominatim, venue, nearby };
+      return await describe(lat, lng);
     } catch (err) {
       setError('Could not get location.');
       return null;
@@ -74,5 +78,14 @@ export function useLocation() {
     }
   }
 
-  return { getCurrentLocation, isLoading, error };
+  /** Describes a given spot, e.g. where a library photo was taken. Never throws. */
+  async function getLocationAt(lat: number, lng: number): Promise<LocationResult | null> {
+    try {
+      return await describe(lat, lng);
+    } catch {
+      return null;
+    }
+  }
+
+  return { getCurrentLocation, getLocationAt, isLoading, error };
 }
