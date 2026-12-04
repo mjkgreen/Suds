@@ -17,11 +17,11 @@ import { MapLocationSheet } from '@/components/map/MapLocationSheet';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { DrinkIcon } from '@/components/icons/DrinkIcon';
-import { buildMapClusters, fetchMapLogs, fetchSessionRoutes, isMyNightOut } from '@/lib/mapData';
+import { buildMapClusters, fetchMapLogs, fetchSessionRoutes, isMyNightOut, MapLog } from '@/lib/mapData';
 import { DRINK_TYPE_MAP } from '@/lib/constants';
 import { useAuthStore } from '@/stores/authStore';
 import { useActiveSession } from '@/hooks/useSession';
-import { DrinkType, DrinkLogWithSessionAndProfile } from '@/types/models';
+import { DrinkType } from '@/types/models';
 import { formatDateTime } from '@/utils/dateHelpers';
 
 async function reverseGeocode(lat: number, lng: number): Promise<string> {
@@ -81,7 +81,7 @@ export default function MapScreen() {
   const mapRef = useRef<MapView>(null);
   const [mapReady, setMapReady] = useState(false);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
-  const [selectedLocation, setSelectedLocation] = useState<DrinkLogWithSessionAndProfile[] | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<MapLog[] | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -258,7 +258,6 @@ export default function MapScreen() {
                   key={log.id}
                   coordinate={{ latitude: lat, longitude: lng }}
                   opacity={opacity}
-                  calloutEnabled={false}
                   onPress={() => { if (isVisible) setSelectedLocation([log]); }}
                 >
                   <View
@@ -278,7 +277,6 @@ export default function MapScreen() {
                 key={`cluster-${lat}-${lng}-${isMine ? 'mine' : 'friend'}`}
                 coordinate={{ latitude: lat, longitude: lng }}
                 opacity={opacity}
-                calloutEnabled={false}
                 onPress={() => { if (isVisible) setSelectedLocation(items); }}
               >
                 <View className="items-center justify-center" pointerEvents={pointerEvents as any}>

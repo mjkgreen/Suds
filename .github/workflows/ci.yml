@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  app:
+    name: App (types + tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Type check
+        run: npm run typecheck
+      - name: Unit and component tests
+        run: npm test -- --ci
+
+  database:
+    name: Database (migrations + SQL tests + types)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # Matches Supabase: Postgres with PostGIS.
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Apply migrations and run SQL tests
+        run: npm run test:db
+      - name: Generated database types are up to date
+        run: |
+          npm run db:types
+          if ! git diff --exit-code src/types/database.generated.ts; then
+            echo "::error::src/types/database.generated.ts is out of date with the migrations. Run 'npm run db:types' and commit the result."
+            exit 1
+          fi
+
+  edge-functions:
+    name: Edge functions (Deno type check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Informational until it has passed once: these functions were never
+    # type-checked before, so a failure here doesn't block merging yet.
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: deno check
+        working-directory: supabase/functions
+        run: deno check */index.ts

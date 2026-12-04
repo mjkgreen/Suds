@@ -129,6 +129,32 @@ npm run start
 
 ---
 
+## 🧪 Testing
+
+CI (`.github/workflows/ci.yml`) runs all of this on every pull request and every push to `main`.
+
+| Command | What it checks |
+| :--- | :--- |
+| `npm test` | Unit tests (`*.test.ts`, plain logic in Node) and component tests (`*.test.tsx`, rendered with React Native Testing Library under `jest-expo`) |
+| `npm run typecheck` | TypeScript across the app (Supabase edge functions are Deno and checked separately) |
+| `npm run check` | Both of the above |
+| `npm run test:db` | Applies every migration to a scratch Postgres and runs the SQL tests in `supabase/tests/` (privacy rules, share links) |
+| `npm run db:types` | Regenerates `src/types/database.generated.ts` from the migrations |
+
+**Where tests go**
+- Logic: next to the file, e.g. `src/lib/capture.test.ts`.
+- Components: in a `__tests__` folder beside the component, e.g. `src/components/drink/__tests__/CameraCapture.test.tsx`. Mock native modules (camera, haptics) in the test; shared mocks live in `jest.setup.components.js`.
+- Database rules: a `supabase/tests/*.test.sql` file. Each runs in its own rolled-back transaction; act as a user with `SET ROLE authenticated` plus `request.jwt.claim.sub` (see `privacy.test.sql`).
+
+**Database tests and types** need a local Postgres 16 with PostGIS and a superuser:
+```bash
+PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm run test:db
+PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm run db:types
+```
+After adding a migration, run `npm run db:types` and commit the result. CI fails if the generated types don't match the migrations. Types the database can't express (JSON shapes, text columns holding a fixed set of values) go in `src/types/database.ts`, never in the generated file.
+
+---
+
 ## 📄 License
 This project is licensed under the MIT License - see the LICENSE file for details.
 

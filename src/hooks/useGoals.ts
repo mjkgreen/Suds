@@ -30,7 +30,7 @@ export function useUpsertGoal() {
       if (error) throw error;
       return data as Goal;
     },
-    onSuccess: (_: unknown, { userId }: { userId: string }) => {
+    onSuccess: (_goal, { userId }) => {
       queryClient.invalidateQueries({ queryKey: ['goal', userId] });
     },
   });

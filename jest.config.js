@@ -1,8 +1,40 @@
+/**
+ * Two kinds of tests:
+ * - unit (*.test.ts): plain logic, run in Node with ts-jest. Fast.
+ * - components (*.test.tsx): React Native components rendered with
+ *   @testing-library/react-native under Expo's jest preset.
+ */
+const path = require('path');
+
+const alias = { '^@/(.*)$': '<rootDir>/src/$1' };
+
+// npm may nest expo-modules-core under expo/; jest-expo needs it at the top
+// level, so resolve it the way expo does.
+const expoModulesCore = path.dirname(
+  require.resolve('expo-modules-core/package.json', { paths: [path.dirname(require.resolve('expo/package.json'))] }),
+);
+
 module.exports = {
-  preset: 'ts-jest',
-  testEnvironment: 'node',
-  testMatch: ['**/*.test.ts'],
-  moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/src/$1',
-  },
+  projects: [
+    {
+      displayName: 'unit',
+      preset: 'ts-jest',
+      testEnvironment: 'node',
+      testMatch: ['<rootDir>/**/*.test.ts'],
+      testPathIgnorePatterns: ['/node_modules/'],
+      moduleNameMapper: alias,
+    },
+    {
+      displayName: 'components',
+      preset: 'jest-expo',
+      testMatch: ['<rootDir>/**/*.test.tsx'],
+      testPathIgnorePatterns: ['/node_modules/'],
+      moduleNameMapper: {
+        ...alias,
+        '^expo-modules-core$': expoModulesCore,
+        '^expo-modules-core/(.*)$': `${expoModulesCore}/$1`,
+      },
+      setupFiles: ['<rootDir>/jest.setup.components.js'],
+    },
+  ],
 };

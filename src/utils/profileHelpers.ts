@@ -8,7 +8,7 @@ function isEmail(value: string | null | undefined): boolean {
  * Returns the best display name for a profile, never an email address.
  * Falls back chain: display_name (if not email) → username (if not email) → 'User'
  */
-export function getDisplayName(profile: Pick<Profile, 'display_name' | 'username'>): string {
+export function getDisplayName(profile: { display_name?: string | null; username?: string | null }): string {
   if (profile.display_name && !isEmail(profile.display_name)) {
     return profile.display_name;
   }
