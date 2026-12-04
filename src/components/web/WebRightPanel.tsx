@@ -2,14 +2,24 @@ import React from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useColorScheme } from "nativewind";
+import { Ionicons } from "@expo/vector-icons";
 import { Avatar } from "@/components/common/Avatar";
 import { FollowButton } from "@/components/social/FollowButton";
 import { useAuthStore } from "@/stores/authStore";
 import { useSuggestedUsers } from "@/hooks/useSuggestedUsers";
+import { useDismissSuggestion } from "@/hooks/useDismissSuggestion";
 import { Profile } from "@/types/models";
 import { getDisplayName, getUsername } from "@/utils/profileHelpers";
 
-function SuggestedUserRow({ profile, currentUserId }: { profile: Profile; currentUserId: string }) {
+function SuggestedUserRow({
+  profile,
+  currentUserId,
+  onDismiss,
+}: {
+  profile: Profile;
+  currentUserId: string;
+  onDismiss: () => void;
+}) {
   const router = useRouter();
 
   return (
@@ -31,6 +41,15 @@ function SuggestedUserRow({ profile, currentUserId }: { profile: Profile; curren
         </Text>
       </View>
       <FollowButton targetProfile={profile} currentUserId={currentUserId} size="sm" />
+      <Pressable
+        onPress={onDismiss}
+        hitSlop={8}
+        accessibilityRole="button"
+        accessibilityLabel={`Stop suggesting ${getDisplayName(profile)}`}
+        style={{ padding: 2 }}
+      >
+        <Ionicons name="close" size={16} color="#9ca3af" />
+      </Pressable>
     </Pressable>
   );
 }
@@ -42,6 +61,7 @@ export function WebRightPanel() {
   const router = useRouter();
 
   const { data: suggested, isLoading } = useSuggestedUsers(user?.id);
+  const dismiss = useDismissSuggestion(user?.id);
 
   const borderColor = isDark ? "#1f2937" : "#e5e7eb";
   const cardBg = isDark ? "#111827" : "#ffffff";
@@ -77,7 +97,12 @@ export function WebRightPanel() {
         ) : (
           <>
             {suggested.map((profile) => (
-              <SuggestedUserRow key={profile.id} profile={profile} currentUserId={user?.id ?? ""} />
+              <SuggestedUserRow
+                key={profile.id}
+                profile={profile}
+                currentUserId={user?.id ?? ""}
+                onDismiss={() => dismiss.mutate({ kind: "user", id: profile.id })}
+              />
             ))}
 
             <Pressable

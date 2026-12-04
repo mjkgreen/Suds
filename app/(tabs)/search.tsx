@@ -11,6 +11,7 @@ import { FollowButton } from "@/components/social/FollowButton";
 import { InviteFriendsButton } from "@/components/invite/InviteFriendsButton";
 import { useBlockedIds } from "@/hooks/useBlocks";
 import { useDebounce } from "@/hooks/useDebounce";
+import { useDismissSuggestion } from "@/hooks/useDismissSuggestion";
 import {
   DrinkResult,
   MIN_SEARCH_LENGTH,
@@ -40,6 +41,20 @@ function countsLine(r: { drink_count: number; people_count: number; last_logged_
   return `${plural(r.drink_count, "drink")} · ${people} · ${formatDistanceToNowStrict(parseISO(r.last_logged_at), { addSuffix: true })}`;
 }
 
+function DismissButton({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      className="ml-2 p-1.5 rounded-full active:bg-accent"
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name="close" size={18} color="#9ca3af" />
+    </Pressable>
+  );
+}
+
 function SectionHeader({ title }: { title: string }) {
   return (
     <Text className="px-6 pt-6 pb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -48,7 +63,16 @@ function SectionHeader({ title }: { title: string }) {
   );
 }
 
-const UserRow = React.memo(function UserRow({ profile, currentUserId }: { profile: Profile; currentUserId: string }) {
+const UserRow = React.memo(function UserRow({
+  profile,
+  currentUserId,
+  onDismiss,
+}: {
+  profile: Profile;
+  currentUserId: string;
+  /** Set on suggestions: shows an ✕ that stops suggesting this person. */
+  onDismiss?: (profile: Profile) => void;
+}) {
   const router = useRouter();
 
   return (
@@ -62,11 +86,24 @@ const UserRow = React.memo(function UserRow({ profile, currentUserId }: { profil
         <Text className="text-muted-foreground text-sm">@{profile.username}</Text>
       </View>
       <FollowButton targetProfile={profile} currentUserId={currentUserId} size="sm" />
+      {onDismiss && (
+        <DismissButton
+          label={`Stop suggesting ${profile.display_name ?? profile.username}`}
+          onPress={() => onDismiss(profile)}
+        />
+      )}
     </Pressable>
   );
 });
 
-function PlaceRow({ place }: { place: PlaceResult }) {
+function PlaceRow({
+  place,
+  onDismiss,
+}: {
+  place: PlaceResult;
+  /** Set on suggestions: shows an ✕ that stops suggesting this place. */
+  onDismiss?: (place: PlaceResult) => void;
+}) {
   const router = useRouter();
   return (
     <Pressable
@@ -84,7 +121,11 @@ function PlaceRow({ place }: { place: PlaceResult }) {
           {countsLine(place)}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
+      {onDismiss ? (
+        <DismissButton label={`Stop suggesting ${place.place_name}`} onPress={() => onDismiss(place)} />
+      ) : (
+        <Ionicons name="chevron-forward" size={18} color="#9ca3af" />
+      )}
     </Pressable>
   );
 }
@@ -152,6 +193,12 @@ export default function SearchScreen() {
 
   const { data: suggested } = useSuggestedUsers(user?.id);
   const { data: popularPlaces } = usePopularPlaces(user?.id);
+  const dismiss = useDismissSuggestion(user?.id);
+  const dismissPerson = React.useCallback(
+    (p: Profile) => dismiss.mutate({ kind: "user", id: p.id }),
+    [dismiss.mutate],
+  );
+  const dismissPlace = (p: PlaceResult) => dismiss.mutate({ kind: "place", name: p.place_name });
 
   const { data: blockedIds } = useBlockedIds(user?.id);
   const notBlocked = (p: Profile) => !(blockedIds ?? []).includes(p.id);
@@ -255,7 +302,7 @@ export default function SearchScreen() {
                 <>
                   <SectionHeader title="Suggested people" />
                   {visibleSuggested.map((p) => (
-                    <UserRow key={p.id} profile={p} currentUserId={currentUserId} />
+                    <UserRow key={p.id} profile={p} currentUserId={currentUserId} onDismiss={dismissPerson} />
                   ))}
                 </>
               )}
@@ -264,7 +311,7 @@ export default function SearchScreen() {
                 <>
                   <SectionHeader title="Popular with your friends" />
                   {popularPlaces.map((p) => (
-                    <PlaceRow key={p.place_name} place={p} />
+                    <PlaceRow key={p.place_name} place={p} onDismiss={dismissPlace} />
                   ))}
                 </>
               )}
