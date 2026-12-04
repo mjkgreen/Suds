@@ -26,6 +26,7 @@ import {
 } from "@/hooks/useNotificationPreferences";
 import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import { ShareInviteLinkSection } from "@/components/invite/ShareInviteLinkSection";
+import { PlusSettingsSection } from "@/components/settings/PlusSettingsSection";
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -513,6 +514,7 @@ export default function SettingsScreen() {
               </View>
               <View style={{ flex: 1 }}>
                 {bacSection}
+                <PlusSettingsSection />
                 {accountSection}
                 {legalSection}
               </View>
@@ -525,6 +527,7 @@ export default function SettingsScreen() {
             {notificationsSection}
             {inviteSection}
             {bacSection}
+            <PlusSettingsSection />
             {accountSection}
             {legalSection}
           </>

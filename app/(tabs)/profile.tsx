@@ -82,7 +82,9 @@ function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void 
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user } = useAuthStore();
+  const { user, isPremium, premiumChecked } = useAuthStore();
+  // Subscriptions are sold in the apps only; on web everything is unlocked.
+  const showPlus = Platform.OS !== "web";
   const activeSession = useActiveSession();
   const topEdges = activeSession ? [] : ["top" as const];
   const { signOut } = useAuth();
@@ -266,8 +268,18 @@ export default function ProfileScreen() {
         <View className="flex-row items-start justify-between mb-4">
           <View className="flex-row items-center gap-2">
             <Avatar uri={profile?.avatar_url} name={profile ? getDisplayName(profile) : "User"} size={72} />
+            {showPlus && isPremium && (
+              <View className="bg-primary rounded-full px-2 py-0.5 self-start mt-1">
+                <Text className="text-primary-foreground text-xs font-bold">Plus</Text>
+              </View>
+            )}
           </View>
           <View className="flex-row gap-2">
+            {showPlus && premiumChecked && !isPremium && (
+              <Pressable className="bg-primary rounded-xl px-3 justify-center" onPress={() => router.push("/paywall")}>
+                <Text className="text-primary-foreground font-bold text-sm">Upgrade</Text>
+              </Pressable>
+            )}
             <InviteFriendsButton size={20} />
             <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/edit")}>
               <Ionicons name="pencil-sharp" size={20} color="#6b7280" />
@@ -324,7 +336,7 @@ export default function ProfileScreen() {
       </View>
     );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [profile, streaks, badgeNodes, user?.id, colorScheme, signOut, isDesktop]);
+  }, [profile, streaks, badgeNodes, user?.id, colorScheme, signOut, isDesktop, isPremium, premiumChecked, showPlus]);
 
   const badgePicker = (
     <>

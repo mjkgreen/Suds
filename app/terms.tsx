@@ -26,7 +26,7 @@ function Body({ children, isDark }: { children: React.ReactNode; isDark: boolean
 export default function TermsScreen() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
-  const updated = "April 8, 2026";
+  const updated = "December 4, 2026";
 
   return (
     <PublicLayout>
@@ -74,9 +74,12 @@ export default function TermsScreen() {
 
       <Section title="5. Premium Subscriptions" isDark={isDark}>
         <Body isDark={isDark}>
-          Suds is currently free to use. If we introduce optional premium features in the future, they will be offered
-          via in-app purchases processed by Apple, with pricing and renewal terms disclosed before purchase, and these
-          Terms will be updated accordingly.
+          Suds is free to use, with optional premium features ("Suds Plus") offered as an auto-renewing subscription,
+          sold through the Apple App Store or Google Play. Payment is charged to your store account when you confirm the
+          purchase. Subscriptions renew automatically at the price shown at purchase unless cancelled at least 24 hours
+          before the end of the current period. You can manage or cancel your subscription in your App Store or Google
+          Play account settings. Refunds are handled by Apple or Google under their policies. The free version of Suds
+          shows ads in the feed; Suds Plus removes them.
         </Body>
       </Section>
 

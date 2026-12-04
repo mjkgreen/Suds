@@ -2,37 +2,37 @@ import { useAuthStore } from './authStore';
 
 describe('authStore', () => {
   beforeEach(() => {
-    // Reset store to initial state
     useAuthStore.setState({
       session: null,
       user: null,
       profile: null,
       isLoading: true,
-      isPremium: true,
+      isPremium: false,
+      premiumChecked: false,
     });
   });
 
-  it('should initialize with isPremium as true', () => {
+  it('starts as a free user whose subscription is not yet known', () => {
     const state = useAuthStore.getState();
-    expect(state.isPremium).toBe(true);
+    expect(state.isPremium).toBe(false);
+    expect(state.premiumChecked).toBe(false);
   });
 
-  it('should preserve isPremium as true when setIsPremium is called with false', () => {
-    const stateBefore = useAuthStore.getState();
-    expect(stateBefore.isPremium).toBe(true);
+  it('records the subscription status it is given', () => {
+    useAuthStore.getState().setIsPremium(true);
+    expect(useAuthStore.getState()).toMatchObject({ isPremium: true, premiumChecked: true });
 
     useAuthStore.getState().setIsPremium(false);
-
-    const stateAfter = useAuthStore.getState();
-    expect(stateAfter.isPremium).toBe(true);
+    expect(useAuthStore.getState()).toMatchObject({ isPremium: false, premiumChecked: true });
   });
 
-  it('should preserve isPremium as true when signOut is called', () => {
-    // Manually set some session details first
+  it('forgets the subscription on sign out', () => {
     useAuthStore.setState({
       session: {} as any,
       user: {} as any,
       profile: {} as any,
+      isPremium: true,
+      premiumChecked: true,
     });
 
     useAuthStore.getState().signOut();
@@ -41,6 +41,7 @@ describe('authStore', () => {
     expect(state.session).toBeNull();
     expect(state.user).toBeNull();
     expect(state.profile).toBeNull();
-    expect(state.isPremium).toBe(true);
+    expect(state.isPremium).toBe(false);
+    expect(state.premiumChecked).toBe(false);
   });
 });

@@ -15,6 +15,7 @@ import { useColorScheme } from 'nativewind';
 import { useThemeStore } from '@/stores/themeStore';
 import { useNotifications } from '@/hooks/useNotifications';
 import { useReviewPrompt } from '@/hooks/useReviewPrompt';
+import { usePlusStatusSync } from '@/hooks/useSubscription';
 import { useNotificationRealtime } from '@/hooks/useInAppNotifications';
 import { useSessionRealtime } from '@/hooks/useSessionRealtime';
 import { useLegalAgeGate } from '@/hooks/useLegalAgeGate';
@@ -78,6 +79,7 @@ function AuthGuard() {
   useReviewPrompt(canNavigate);
   useNotificationRealtime();
   useSessionRealtime(user?.id);
+  usePlusStatusSync(user?.id);
 
   // Deep link handler: suds://session/join?token=xxx and suds://log
   const url = Linking.useURL();
@@ -182,6 +184,7 @@ function AuthGuard() {
         <Stack.Screen name="user/edit" />
         <Stack.Screen name="user/requests" />
         <Stack.Screen name="browse" />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
         <Stack.Screen name="notifications" />
         <Stack.Screen name="terms" />
         <Stack.Screen name="privacy" />

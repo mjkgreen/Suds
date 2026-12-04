@@ -99,7 +99,23 @@
       ],
       "@bacons/apple-targets",
       "./plugins/withLiveActivityBridge",
-      "expo-video"
+      "expo-video",
+      [
+        "react-native-google-mobile-ads",
+        {
+          "iosAppId": "ca-app-pub-3940256099942544~1458002511",
+          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
+          "delayAppMeasurementInit": true,
+          "userTrackingUsageDescription": "Suds shows ads in the free version. Allowing tracking lets those ads be more relevant to you; Suds never shares your drink logs with advertisers.",
+          "skAdNetworkItems": ["cstr6suwn9.skadnetwork"]
+        }
+      ],
+      [
+        "expo-tracking-transparency",
+        {
+          "userTrackingPermission": "Suds shows ads in the free version. Allowing tracking lets those ads be more relevant to you; Suds never shares your drink logs with advertisers."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

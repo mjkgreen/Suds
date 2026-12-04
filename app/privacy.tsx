@@ -44,7 +44,7 @@ function BulletList({ items, isDark }: { items: string[]; isDark: boolean }) {
 export default function PrivacyScreen() {
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
-  const updated = "April 8, 2026";
+  const updated = "December 4, 2026";
 
   return (
     <PublicLayout>
@@ -76,6 +76,7 @@ export default function PrivacyScreen() {
             "Location data: optional, only when you choose to log a drink with location. If Privacy Mode is enabled, your exact street address is hidden from other users.",
             "Usage data: app interactions, crash reports, and performance diagnostics via Expo.",
             "Device information: device type, operating system version, and app version.",
+            "Advertising data (free version, iOS and Android apps): your device's advertising identifier, only if you allow tracking, and approximate location derived from your IP address, collected by Google AdMob to show and measure ads.",
           ]}
         />
       </Section>
@@ -89,6 +90,8 @@ export default function PrivacyScreen() {
             "Show your drink history and statistics to you.",
             "Enable social features: sharing drink logs with followers, activity feed.",
             "Send optional notifications (e.g., session reminders).",
+            "Process Suds Plus subscriptions (payments are handled by Apple or Google; we never see your payment details).",
+            "Show ads in the free version of the app.",
             "Diagnose bugs and improve app stability.",
           ]}
         />
@@ -102,6 +105,8 @@ export default function PrivacyScreen() {
           isDark={isDark}
           items={[
             "With Supabase (our database and authentication provider) to store and retrieve your data securely.",
+            "With RevenueCat, which manages Suds Plus subscription status, linked to your account ID.",
+            "With Google AdMob, which shows ads to free users. Ads are only personalized if you allow it (on iOS via the App Tracking Transparency prompt; in the EEA, UK and Switzerland via the consent form). Your drink logs, profile and social activity are never shared with advertisers.",
             "With other users: your public profile, username, and drink logs you choose to share are visible to your followers. You control your privacy settings.",
             "If required by law or to protect the rights and safety of users.",
           ]}

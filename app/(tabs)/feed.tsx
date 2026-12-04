@@ -15,6 +15,7 @@ import {
   useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { FeedAd } from "@/components/ads/FeedAd";
 import { Button } from "@/components/common/Button";
 import { EmptyState } from "@/components/common/EmptyState";
 import { SyncStatusPill } from "@/components/common/SyncStatusPill";
@@ -22,6 +23,8 @@ import { DrinkCard } from "@/components/drink/DrinkCard";
 import { useVisibleItems, VisibleItemsProvider } from "@/components/media/VisibleItems";
 import { SessionCard } from "@/components/session/SessionCard";
 import { useFeed } from "@/hooks/useFeed";
+import { useFeedAdUnit } from "@/hooks/useFeedAdUnit";
+import { AdSlot, isAdSlot, withAdSlots } from "@/lib/feedAds";
 import { useQuickLogDrink } from "@/hooks/useDrinkLog";
 import { useActiveSession, useEndSession, useStartSession } from "@/hooks/useSession";
 import { useUnreadNotificationCount } from "@/hooks/useInAppNotifications";
@@ -117,13 +120,23 @@ export default function FeedScreen() {
     });
   }, [data]);
 
+  // Free users get an ad every few posts; Plus members and web get none.
+  const adUnitId = useFeedAdUnit();
+  const rows = useMemo<(FeedEntry | AdSlot)[]>(
+    () => (adUnitId ? withAdSlots(entries) : entries),
+    [entries, adUnitId]
+  );
+
   const handleEndReached = useCallback(() => {
     if (hasNextPage && !isFetchingNextPage) fetchNextPage();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const { visibleKeys, viewabilityProps } = useVisibleItems();
 
-  const renderItem = useCallback(({ item: entry }: { item: FeedEntry }) => {
+  const renderItem = useCallback(({ item: entry }: { item: FeedEntry | AdSlot }) => {
+    if (isAdSlot(entry)) {
+      return adUnitId ? <FeedAd adUnitId={adUnitId} /> : null;
+    }
     if (entry.type === "session") {
       return (
         <FeedSessionCard
@@ -135,7 +148,7 @@ export default function FeedScreen() {
       );
     }
     return <DrinkCard item={entry.item} currentUserId={user?.id} />;
-  }, [user?.id, activeSession?.id]);
+  }, [user?.id, activeSession?.id, adUnitId]);
 
   async function handleStartSession() {
     if (!user) return;
@@ -177,9 +190,13 @@ export default function FeedScreen() {
       <SafeAreaView className="flex-1 bg-background" edges={topEdges}>
         <VisibleItemsProvider value={visibleKeys}>
           <FlatList
-            data={entries}
+            data={rows}
             keyExtractor={(entry) =>
-              entry.type === "session" ? `session-${entry.session_id}` : `drink-${entry.item.id}`
+              isAdSlot(entry)
+                ? entry.key
+                : entry.type === "session"
+                  ? `session-${entry.session_id}`
+                  : `drink-${entry.item.id}`
             }
             renderItem={renderItem}
             ListHeaderComponent={

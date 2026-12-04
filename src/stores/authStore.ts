@@ -9,7 +9,10 @@ interface AuthState {
   isLoading: boolean;
   /** Profile couldn't be loaded and there's no cached copy to show. */
   profileError: boolean;
+  /** Has an active Suds Plus subscription. */
   isPremium: boolean;
+  /** RevenueCat has answered at least once, so `isPremium` can be trusted. */
+  premiumChecked: boolean;
   setSession: (session: Session | null) => void;
   setProfile: (profile: Profile | null) => void;
   setLoading: (loading: boolean) => void;
@@ -24,12 +27,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   profile: null,
   isLoading: true,
   profileError: false,
-  isPremium: true,
+  isPremium: false,
+  premiumChecked: false,
   setSession: (session) =>
     set({ session, user: session?.user ?? null }),
   setProfile: (profile) => set({ profile }),
   setLoading: (isLoading) => set({ isLoading }),
   setProfileError: (profileError) => set({ profileError }),
-  setIsPremium: (_isPremium) => set({ isPremium: true }),
-  signOut: () => set({ session: null, user: null, profile: null, profileError: false, isPremium: true }),
+  setIsPremium: (isPremium) => set({ isPremium, premiumChecked: true }),
+  signOut: () => set({ session: null, user: null, profile: null, profileError: false, isPremium: false, premiumChecked: false }),
 }));
