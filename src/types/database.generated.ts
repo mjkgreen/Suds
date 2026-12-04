@@ -53,6 +53,43 @@ export type Database = {
           },
         ];
       };
+      dismissed_suggestions: {
+        Row: {
+          created_at: string;
+          kind: string;
+          target: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          kind: string;
+          target: string;
+          user_id?: string;
+        };
+        Update: {
+          created_at?: string;
+          kind?: string;
+          target?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "dismissed_suggestions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profile_counts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "dismissed_suggestions_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       drink_catalog: {
         Row: {
           created_at: string;
