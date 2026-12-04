@@ -195,7 +195,7 @@ export default function SearchScreen() {
   const { data: popularPlaces } = usePopularPlaces(user?.id);
   const dismiss = useDismissSuggestion(user?.id);
   const dismissPerson = React.useCallback(
-    (p: Profile) => dismiss.mutate({ kind: "user", id: p.id }),
+    (p: Profile) => dismiss.mutate({ kind: "user", id: p.id, label: p.display_name ?? p.username }),
     [dismiss.mutate],
   );
   const dismissPlace = (p: PlaceResult) => dismiss.mutate({ kind: "place", name: p.place_name });

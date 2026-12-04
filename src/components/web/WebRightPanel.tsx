@@ -101,7 +101,7 @@ export function WebRightPanel() {
                 key={profile.id}
                 profile={profile}
                 currentUserId={user?.id ?? ""}
-                onDismiss={() => dismiss.mutate({ kind: "user", id: profile.id })}
+                onDismiss={() => dismiss.mutate({ kind: "user", id: profile.id, label: getDisplayName(profile) })}
               />
             ))}
 

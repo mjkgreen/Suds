@@ -22,6 +22,7 @@ import { AgeRestrictedScreen } from '@/components/common/AgeRestrictedScreen';
 import { homeRoute, pendingInvites } from '@/hooks/useShareLinks';
 import { inviteTokenFromUrl } from '@/lib/shareLinks';
 import { GetAppBar } from '@/components/web/GetAppBar';
+import { ToastHost } from '@/components/common/ToastHost';
 
 // Pages anyone can read without an account. On web these also render while
 // auth is still loading, so the static export holds their real content for
@@ -214,6 +215,7 @@ export default function RootLayout() {
           <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
             <ThemeSync />
             <AuthGuard />
+            <ToastHost />
           </PersistQueryClientProvider>
         </SafeAreaProvider>
       </KeyboardProvider>
