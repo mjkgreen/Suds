@@ -61,7 +61,7 @@ export default function SignInScreen() {
         <title>Sign In | Suds</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <SafeAreaView className="flex-1 bg-amber-50">
+      <SafeAreaView className="flex-1 bg-background">
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           className="flex-1"
@@ -78,7 +78,7 @@ export default function SignInScreen() {
                 style={{ width: 180, height: 80 }}
                 contentFit="contain"
               />
-              <Text className="text-gray-500 text-base mt-2">Social drinking tracker</Text>
+              <Text className="text-muted-foreground text-base mt-2">Social drinking tracker</Text>
             </View>
 
             <PendingInviteBanner />
@@ -86,9 +86,9 @@ export default function SignInScreen() {
             {/* Form */}
             <View className="gap-4">
               <View>
-                <Text className="text-gray-700 font-medium mb-1.5 text-sm">Email</Text>
+                <Text className="text-foreground font-medium mb-1.5 text-sm">Email</Text>
                 <TextInput
-                  className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
+                  className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="you@example.com"
                   placeholderTextColor="#9ca3af"
                   value={email}
@@ -100,9 +100,9 @@ export default function SignInScreen() {
               </View>
 
               <View>
-                <Text className="text-gray-700 font-medium mb-1.5 text-sm">Password</Text>
+                <Text className="text-foreground font-medium mb-1.5 text-sm">Password</Text>
                 <TextInput
-                  className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
+                  className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="••••••••"
                   placeholderTextColor="#9ca3af"
                   value={password}
@@ -113,8 +113,8 @@ export default function SignInScreen() {
               </View>
 
               {error && (
-                <View className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-                  <Text className="text-red-600 text-sm">{error}</Text>
+                <View className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3">
+                  <Text className="text-destructive text-sm">{error}</Text>
                 </View>
               )}
 
@@ -127,9 +127,9 @@ export default function SignInScreen() {
               />
 
               <View className="flex-row items-center justify-center mt-2 mb-2">
-                <View className="flex-1 h-[1px] bg-gray-200" />
-                <Text className="text-gray-400 px-4 font-medium text-sm">Or</Text>
-                <View className="flex-1 h-[1px] bg-gray-200" />
+                <View className="flex-1 h-[1px] bg-border" />
+                <Text className="text-muted-foreground px-4 font-medium text-sm">Or</Text>
+                <View className="flex-1 h-[1px] bg-border" />
               </View>
 
               {Platform.OS === 'ios' && (
@@ -174,10 +174,10 @@ export default function SignInScreen() {
 
             {/* Footer */}
             <View className="flex-row justify-center mt-8">
-              <Text className="text-gray-500">Don't have an account? </Text>
+              <Text className="text-muted-foreground">Don't have an account? </Text>
               <Link href="/(auth)/sign-up" asChild>
                 <Pressable>
-                  <Text className="text-amber-600 font-semibold">Sign up</Text>
+                  <Text className="text-primary font-semibold">Sign up</Text>
                 </Pressable>
               </Link>
             </View>

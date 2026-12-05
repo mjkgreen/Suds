@@ -90,7 +90,7 @@ export default function SignUpScreen() {
         <title>Sign Up | Suds</title>
         <meta name="robots" content="noindex" />
       </Head>
-      <SafeAreaView className="flex-1 bg-amber-50">
+      <SafeAreaView className="flex-1 bg-background">
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         className="flex-1"
@@ -107,7 +107,7 @@ export default function SignUpScreen() {
                 style={{ width: 180, height: 80 }}
                 contentFit="contain"
               />
-              <Text className="text-gray-500 text-sm mt-2">Track your drinks. Follow friends.</Text>
+              <Text className="text-muted-foreground text-sm mt-2">Track your drinks. Follow friends.</Text>
             </View>
 
             <PendingInviteBanner />
@@ -115,9 +115,9 @@ export default function SignUpScreen() {
             {/* Form */}
             <View className="gap-4">
               <View>
-                <Text className="text-gray-700 font-medium mb-1.5 text-sm">Email</Text>
+                <Text className="text-foreground font-medium mb-1.5 text-sm">Email</Text>
                 <TextInput
-                  className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
+                  className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="you@example.com"
                   placeholderTextColor="#9ca3af"
                   value={email}
@@ -129,9 +129,9 @@ export default function SignUpScreen() {
               </View>
 
               <View>
-                <Text className="text-gray-700 font-medium mb-1.5 text-sm">Username</Text>
+                <Text className="text-foreground font-medium mb-1.5 text-sm">Username</Text>
                 <TextInput
-                  className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
+                  className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="craft_beer_fan"
                   placeholderTextColor="#9ca3af"
                   value={username}
@@ -139,15 +139,15 @@ export default function SignUpScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                 />
-                <Text className="text-gray-400 text-xs mt-1">
+                <Text className="text-muted-foreground text-xs mt-1">
                   Letters, numbers, underscores only
                 </Text>
               </View>
 
               <View>
-                <Text className="text-gray-700 font-medium mb-1.5 text-sm">Password</Text>
+                <Text className="text-foreground font-medium mb-1.5 text-sm">Password</Text>
                 <TextInput
-                  className="bg-white border border-gray-200 rounded-xl px-4 py-3 text-base text-gray-900"
+                  className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="••••••••"
                   placeholderTextColor="#9ca3af"
                   value={password}
@@ -155,7 +155,7 @@ export default function SignUpScreen() {
                   secureTextEntry
                   autoComplete="new-password"
                 />
-                <Text className="text-gray-400 text-xs mt-1">Minimum 8 characters</Text>
+                <Text className="text-muted-foreground text-xs mt-1">Minimum 8 characters</Text>
               </View>
 
               {/* Legal age confirmation */}
@@ -163,10 +163,10 @@ export default function SignUpScreen() {
                 onPress={() => setLegalAgeConfirmed(v => !v)}
                 className="flex-row items-start gap-3 py-1"
               >
-                <View className={`w-5 h-5 rounded border-2 mt-0.5 items-center justify-center flex-shrink-0 ${legalAgeConfirmed ? 'bg-amber-500 border-amber-500' : 'border-gray-300 bg-white'}`}>
+                <View className={`w-5 h-5 rounded border-2 mt-0.5 items-center justify-center flex-shrink-0 ${legalAgeConfirmed ? 'bg-amber-500 border-amber-500' : 'border-border bg-card'}`}>
                   {legalAgeConfirmed && <Ionicons name="checkmark" size={13} color="#fff" />}
                 </View>
-                <Text className="text-gray-600 text-sm flex-1">
+                <Text className="text-muted-foreground text-sm flex-1">
                   I confirm that I am of legal drinking age in my jurisdiction
                 </Text>
               </Pressable>
@@ -176,31 +176,31 @@ export default function SignUpScreen() {
                 onPress={() => setTosConfirmed(v => !v)}
                 className="flex-row items-start gap-3 py-1"
               >
-                <View className={`w-5 h-5 rounded border-2 mt-0.5 items-center justify-center flex-shrink-0 ${tosConfirmed ? 'bg-amber-500 border-amber-500' : 'border-gray-300 bg-white'}`}>
+                <View className={`w-5 h-5 rounded border-2 mt-0.5 items-center justify-center flex-shrink-0 ${tosConfirmed ? 'bg-amber-500 border-amber-500' : 'border-border bg-card'}`}>
                   {tosConfirmed && <Ionicons name="checkmark" size={13} color="#fff" />}
                 </View>
-                <Text className="text-gray-600 text-sm flex-1">
+                <Text className="text-muted-foreground text-sm flex-1">
                   {'I have read and agree to the '}
                   <Link href="/terms" asChild>
-                    <Text className="text-amber-600 font-semibold">Terms of Service</Text>
+                    <Text className="text-primary font-semibold">Terms of Service</Text>
                   </Link>
                   {' and '}
                   <Link href="/privacy" asChild>
-                    <Text className="text-amber-600 font-semibold">Privacy Policy</Text>
+                    <Text className="text-primary font-semibold">Privacy Policy</Text>
                   </Link>
                 </Text>
               </Pressable>
 
               {error && (
-                <View className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-                  <Text className="text-red-600 text-sm">{error}</Text>
+                <View className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3">
+                  <Text className="text-destructive text-sm">{error}</Text>
                 </View>
               )}
 
               {success && (
-                <View className="bg-green-50 border border-green-200 rounded-xl px-4 py-3">
-                  <Text className="text-green-700 text-sm font-medium">Check your email!</Text>
-                  <Text className="text-green-600 text-sm mt-0.5">
+                <View className="bg-green-500/10 border border-green-500/30 rounded-xl px-4 py-3">
+                  <Text className="text-green-700 dark:text-green-400 text-sm font-medium">Check your email!</Text>
+                  <Text className="text-green-600 dark:text-green-400 text-sm mt-0.5">
                     We sent you a confirmation link. Tap it to activate your account.
                   </Text>
                 </View>
@@ -216,9 +216,9 @@ export default function SignUpScreen() {
               />
 
               <View className="flex-row items-center justify-center mt-2 mb-2">
-                <View className="flex-1 h-[1px] bg-gray-200" />
-                <Text className="text-gray-400 px-4 font-medium text-sm">Or</Text>
-                <View className="flex-1 h-[1px] bg-gray-200" />
+                <View className="flex-1 h-[1px] bg-border" />
+                <Text className="text-muted-foreground px-4 font-medium text-sm">Or</Text>
+                <View className="flex-1 h-[1px] bg-border" />
               </View>
 
               {Platform.OS === 'ios' && !success && (
@@ -265,10 +265,10 @@ export default function SignUpScreen() {
 
             {/* Footer */}
             <View className="flex-row justify-center mt-8">
-              <Text className="text-gray-500">Already have an account? </Text>
+              <Text className="text-muted-foreground">Already have an account? </Text>
               <Link href="/(auth)/sign-in" asChild>
                 <Pressable>
-                  <Text className="text-amber-600 font-semibold">Sign in</Text>
+                  <Text className="text-primary font-semibold">Sign in</Text>
                 </Pressable>
               </Link>
             </View>
