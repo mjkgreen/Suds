@@ -118,7 +118,7 @@ export function ActivityCalendar({ activityByDay }: ActivityCalendarProps) {
       <View className="flex-row mb-1">
         {DOW_LABELS.map((l, i) => (
           <View key={i} className="flex-1 items-center">
-            <Text className="text-xs text-gray-400">{l}</Text>
+            <Text className="text-xs text-muted-foreground">{l}</Text>
           </View>
         ))}
       </View>

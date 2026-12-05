@@ -442,9 +442,9 @@ export default function ProfileScreen() {
                       const topDrinks = stats.favorite_drink_types;
                       const total = stats.total_drinks;
                       return (
-                        <View className="bg-card mx-4 mt-4 rounded-2xl border border-gray-400 p-4 gap-4">
+                        <View className="bg-card mx-4 mt-4 rounded-2xl border border-border p-4 gap-4">
                           <View className="flex-row items-center justify-between">
-                            <Text className="text-xs text-gray-400 font-medium uppercase tracking-wide">Top Drinks</Text>
+                            <Text className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Top Drinks</Text>
                             <Text className="text-xs bg-amber-100 text-amber-600 font-bold px-2 py-0.5 rounded-full">
                               Plus
                             </Text>
@@ -458,10 +458,10 @@ export default function ProfileScreen() {
                                   <DrinkIcon type={d.drink_type as DrinkType} size={16} color={info.color} />
                                   <View className="flex-1">
                                     <View className="flex-row items-center justify-between mb-0.5">
-                                      <Text className="text-xs text-gray-600 font-medium">{info.label}</Text>
-                                      <Text className="text-xs text-gray-400">{d.count}</Text>
+                                      <Text className="text-xs text-muted-foreground font-medium">{info.label}</Text>
+                                      <Text className="text-xs text-muted-foreground">{d.count}</Text>
                                     </View>
-                                    <View className="bg-gray-100 rounded-full h-1.5">
+                                    <View className="bg-muted rounded-full h-1.5">
                                       <View
                                         style={{ width: `${pct}%`, backgroundColor: info.color }}
                                         className="h-1.5 rounded-full"
@@ -539,9 +539,9 @@ export default function ProfileScreen() {
                 const topDrinks = stats.favorite_drink_types;
                 const total = stats.total_drinks;
                 return (
-                  <View className="bg-card mx-4 mt-4 rounded-2xl border border-gray-400 p-4 gap-4">
+                  <View className="bg-card mx-4 mt-4 rounded-2xl border border-border p-4 gap-4">
                     <View className="flex-row items-center justify-between">
-                      <Text className="text-xs text-gray-400 font-medium uppercase tracking-wide">Top Drinks</Text>
+                      <Text className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Top Drinks</Text>
                       <Text className="text-xs bg-amber-100 text-amber-600 font-bold px-2 py-0.5 rounded-full">
                         Plus
                       </Text>
@@ -555,10 +555,10 @@ export default function ProfileScreen() {
                             <DrinkIcon type={d.drink_type as DrinkType} size={16} color={info.color} />
                             <View className="flex-1">
                               <View className="flex-row items-center justify-between mb-0.5">
-                                <Text className="text-xs text-gray-600 font-medium">{info.label}</Text>
-                                <Text className="text-xs text-gray-400">{d.count}</Text>
+                                <Text className="text-xs text-muted-foreground font-medium">{info.label}</Text>
+                                <Text className="text-xs text-muted-foreground">{d.count}</Text>
                               </View>
-                              <View className="bg-gray-100 rounded-full h-1.5">
+                              <View className="bg-muted rounded-full h-1.5">
                                 <View
                                   style={{ width: `${pct}%`, backgroundColor: info.color }}
                                   className="h-1.5 rounded-full"

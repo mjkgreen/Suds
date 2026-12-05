@@ -360,9 +360,9 @@ export default function SettingsScreen() {
       {notifPermission === "denied" && Platform.OS !== "web" && (
         <Pressable
           onPress={() => Linking.openSettings()}
-          className="mt-3 px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl"
+          className="mt-3 px-4 py-3 bg-primary/10 border border-primary/30 rounded-xl"
         >
-          <Text className="text-amber-700 text-xs">
+          <Text className="text-foreground text-xs">
             Notifications are disabled in iOS Settings. Tap here to enable them.
           </Text>
         </Pressable>
@@ -587,8 +587,8 @@ export default function SettingsScreen() {
                   />
                 </View>
                 {passwordError && (
-                  <View className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
-                    <Text className="text-red-600 text-sm">{passwordError}</Text>
+                  <View className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3">
+                    <Text className="text-destructive text-sm">{passwordError}</Text>
                   </View>
                 )}
               </View>
@@ -627,8 +627,8 @@ export default function SettingsScreen() {
                 </Text>
               </View>
 
-              <View className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-6">
-                <Text className="text-red-700 text-sm font-medium">
+              <View className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 mb-6">
+                <Text className="text-destructive text-sm font-medium">
                   Type DELETE to confirm
                 </Text>
               </View>

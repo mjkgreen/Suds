@@ -36,9 +36,9 @@ export function GoalCard({ userId, stats }: GoalCardProps) {
   const overLimit = limit ? weeklyCount > limit : false;
 
   return (
-    <View className="bg-card mx-4 mt-4 rounded-2xl border border-gray-400 p-4">
+    <View className="bg-card mx-4 mt-4 rounded-2xl border border-border p-4">
       <View className="flex-row items-center justify-between mb-3">
-        <Text className="text-xs text-gray-400 font-medium uppercase tracking-wide">Weekly Limit</Text>
+        <Text className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Weekly Limit</Text>
         {!editing && (
           <Pressable onPress={startEdit}>
             <Text className="text-xs text-amber-500 font-semibold">{limit ? "Edit" : "Set Limit"}</Text>
@@ -49,7 +49,7 @@ export function GoalCard({ userId, stats }: GoalCardProps) {
       {editing ? (
         <View className="flex-row items-center gap-3">
           <TextInput
-            className="flex-1 bg-gray-100 rounded-xl px-4 py-2.5 text-gray-900 text-base"
+            className="flex-1 bg-muted rounded-xl px-4 py-2.5 text-foreground text-base"
             keyboardType="number-pad"
             placeholder="e.g. 14"
             value={inputValue}
@@ -62,19 +62,19 @@ export function GoalCard({ userId, stats }: GoalCardProps) {
             <Text className="text-white font-bold text-sm">Save</Text>
           </Pressable>
           <Pressable onPress={() => setEditing(false)}>
-            <Text className="text-gray-400 text-sm">Cancel</Text>
+            <Text className="text-muted-foreground text-sm">Cancel</Text>
           </Pressable>
         </View>
       ) : limit ? (
         <View>
           <View className="flex-row items-end justify-between mb-2">
-            <Text className={`text-2xl font-bold ${overLimit ? "text-red-500" : "text-gray-400"}`}>
+            <Text className={`text-2xl font-bold ${overLimit ? "text-red-500" : "text-muted-foreground"}`}>
               {weeklyCount}
-              <Text className="text-base font-normal text-gray-400"> / {limit}</Text>
+              <Text className="text-base font-normal text-muted-foreground"> / {limit}</Text>
             </Text>
-            <Text className="text-xs text-gray-400">drinks this week</Text>
+            <Text className="text-xs text-muted-foreground">drinks this week</Text>
           </View>
-          <View className="bg-gray-100 rounded-full h-2">
+          <View className="bg-muted rounded-full h-2">
             <View
               style={{
                 width: `${pct}%`,
@@ -90,7 +90,7 @@ export function GoalCard({ userId, stats }: GoalCardProps) {
           )}
         </View>
       ) : (
-        <Text className="text-gray-400 text-sm">Set a weekly drink limit to track your moderation.</Text>
+        <Text className="text-muted-foreground text-sm">Set a weekly drink limit to track your moderation.</Text>
       )}
     </View>
   );
