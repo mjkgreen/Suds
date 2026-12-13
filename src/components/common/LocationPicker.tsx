@@ -155,6 +155,7 @@ export function LocationPicker({ value, onChange, onClear }: LocationPickerProps
           <TextInput
             className="bg-card border border-border rounded-xl px-4 py-3 pr-10 text-base text-foreground"
             placeholder="Search a bar, restaurant, hotel…"
+            accessibilityLabel="Location"
             placeholderTextColor="hsl(var(--muted-foreground))"
             value={query}
             onChangeText={(t) => {

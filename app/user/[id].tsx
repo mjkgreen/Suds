@@ -29,6 +29,8 @@ import { FeedEntry, Profile } from '@/types/models';
 import { findBadgeById, TIER_COLORS, UserBadge } from '@/utils/badgeHelpers';
 import { BadgeInfoModal } from '@/components/profile/BadgeInfoModal';
 import { useState } from 'react';
+import { confirmAction } from '@/lib/dialogs';
+import { goBack } from '@/lib/navigation';
 
 export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -121,14 +123,12 @@ export default function UserProfileScreen() {
 
   const handleBlockUser = useCallback(() => {
     if (!profile) return;
-    Alert.alert(
+    void confirmAction(
       `Block @${profile.username}?`,
       "You won't see each other's drinks, comments, or likes, and you'll stop following each other.",
-      [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Block', style: 'destructive', onPress: () => block.mutate(profile.id) },
-      ],
-    );
+      'Block',
+      { destructive: true },
+    ).then((ok) => ok && block.mutate(profile.id));
   }, [profile, block]);
 
   const handleMoreOptions = useCallback(() => {
@@ -154,7 +154,7 @@ export default function UserProfileScreen() {
     <View>
       {/* Nav */}
       <View className="flex-row items-center px-4 py-3 bg-background border-b border-border">
-        <Pressable onPress={() => router.back()} className="p-2 mr-2">
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel="Back" className="p-2 mr-2">
           <Ionicons name="arrow-back" size={22} color="orange" />
         </Pressable>
         <Text className="font-bold text-foreground text-base flex-1">

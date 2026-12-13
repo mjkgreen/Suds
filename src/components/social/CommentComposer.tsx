@@ -37,6 +37,10 @@ export const CommentComposer = forwardRef<TextInputInstance, CommentComposerProp
           value={value}
           onChangeText={onChangeText}
           onFocus={onFocus}
+          onEnter={() => {
+            if (value.trim() && !isSending) onSend();
+          }}
+          accessibilityLabel="Comment"
           suggestionsPosition="above"
           containerClassName="flex-1"
           placeholder="Add a comment… @mention someone"
@@ -50,7 +54,9 @@ export const CommentComposer = forwardRef<TextInputInstance, CommentComposerProp
           onPress={onSend}
           disabled={!value.trim() || isSending}
           className="w-10 h-10 mb-0.5 items-center justify-center rounded-full bg-primary disabled:opacity-40"
+          accessibilityRole="button"
           accessibilityLabel="Send comment"
+          aria-disabled={!value.trim() || isSending}
         >
           {isSending ? <ActivityIndicator size="small" color="white" /> : <Ionicons name="send" size={16} color="white" />}
         </Pressable>

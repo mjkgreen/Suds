@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  Alert,
   KeyboardAvoidingView,
   Linking,
   Modal,
@@ -26,6 +25,8 @@ import {
 } from "@/hooks/useNotificationPreferences";
 import { useProfile, useUpdateProfile } from "@/hooks/useProfile";
 import { ShareInviteLinkSection } from "@/components/invite/ShareInviteLinkSection";
+import { confirmAction, notify } from "@/lib/dialogs";
+import { goBack } from "@/lib/navigation";
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -66,14 +67,11 @@ export default function SettingsScreen() {
     const apply = () => updateProfile.mutate({ userId: user.id, updates: { is_private: value } });
     if (!value) {
       // Flipping to public auto-accepts pending requests server-side.
-      Alert.alert(
+      void confirmAction(
         "Switch to public?",
         "Anyone will be able to see your drinks and stats, and any pending follow requests will be approved automatically.",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Switch to Public", onPress: apply },
-        ],
-      );
+        "Switch to Public",
+      ).then((ok) => ok && apply());
     } else {
       apply();
     }
@@ -119,7 +117,7 @@ export default function SettingsScreen() {
       setShowChangePassword(false);
       setNewPassword("");
       setConfirmPassword("");
-      Alert.alert("Success", "Your password has been updated.");
+      notify("Success", "Your password has been updated.");
     } catch (err: any) {
       setPasswordError(err.message ?? "Failed to update password.");
     } finally {
@@ -141,7 +139,7 @@ export default function SettingsScreen() {
       await deleteAccount();
     } catch (err: any) {
       setDeleteLoading(false);
-      Alert.alert("Error", err.message ?? "Failed to delete account.");
+      notify("Error", err.message ?? "Failed to delete account.");
     }
   }
 
@@ -427,7 +425,7 @@ export default function SettingsScreen() {
         <Pressable
           onPress={() => {
             if (isOAuthUser) {
-              Alert.alert("Not available", "Password changes are not available for accounts signed in with Apple or Google.");
+              notify("Not available", "Password changes are not available for accounts signed in with Apple or Google.");
               return;
             }
             setShowChangePassword(true);
@@ -495,7 +493,7 @@ export default function SettingsScreen() {
   return (
     <SafeAreaView className={`flex-1 bg-background ${isDark ? "dark" : ""}`}>
       <View className="flex-row items-center px-4 py-3 bg-background border-b border-border">
-        <Pressable onPress={() => router.back()} className="p-2 mr-2">
+        <Pressable onPress={() => goBack(router, "/(tabs)/profile")} accessibilityRole="button" accessibilityLabel="Back" className="p-2 mr-2">
           <Ionicons name="arrow-back" size={22} color="#f59e0b" />
         </Pressable>
         <Text className="font-bold text-foreground text-base flex-1">Settings</Text>

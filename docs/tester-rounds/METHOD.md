@@ -42,6 +42,11 @@ Testers must hit a real backend or the auth/feed/follow flows can't be judged.
    then serve it with `node scripts/tester-rounds/serve.js $SCRATCH/dist 8081`
    (it resolves clean URLs and `[id]` routes the way Vercel does). Rebuild
    (about 1 minute) after each fix.
+8. **Reset the database before every round, and before each re-run**:
+   `supabase db reset` in the scratch project, then clear Mailpit
+   (`curl -X DELETE http://127.0.0.1:54324/api/v1/messages`). Leftover
+   accounts from earlier runs pollute search and suggestions (round 1's first
+   runs showed three "Marcus Bell"s) and change what testers see.
 
 Limitation to state in every report: this tests the **web build** in
 Chromium. Native-only paths (camera-first logging, Apple sign-in, push,
@@ -54,8 +59,16 @@ Pick 3–4 testers whose backgrounds pull on different parts of the app. Each
 gets: name, age, background, device/viewport, tech comfort, what they want
 from the app, and a "tell" (the habit that makes them find different bugs).
 
-Keep a stable core across rounds (so scores are comparable) and swap in one
-new persona per round to find fresh problems.
+Keep a stable core across rounds (so scores are comparable) and add one
+new persona per round to find fresh problems. Aim the new one at flows the
+earlier rounds didn't reach. Round 2's Dev covered private accounts, follow
+requests, profile edits and signing out and back in, and found a privacy
+setting that couldn't be turned off on web.
+
+A persona can come back later in the same round under a suffixed id
+(`dev-2`, `marcus-2`), to act on what others did in the meantime: accept
+follow requests, check the feed after being accepted. `round.js` maps
+`dev-2` to the `dev` persona and keeps its account.
 
 ## 3. Script per tester
 
@@ -82,8 +95,9 @@ The harness lives in `scripts/tester-rounds/`:
 | `harness.js` | Per-tester browser context; `step()` records screenshot, visible text, console errors, failed requests, result. Mailpit lookup. Helpers for RN-web (`h.icon` finds icon-only buttons by Ionicons glyph, `h.hittable` checks a finger could actually hit an element). |
 | `flows.js` | `signUp`, `onboard`, `logDrink`, `findAndFollow`, `feed`: shared steps that take persona quirks. |
 | `personas.js` | The testers, with per-round unique emails (`STAMP` env). |
-| `round.js` | The per-persona scripts; `node round.js <n> <outDir> [ids…]`. |
-| `summarize.js` | One line per step from a `log.json`. |
+| `round.js` | Runner: `STAMP=<unique> node round.js <n> <outDir> [ids…]`. Loads `scripts-round<n>.js`. |
+| `scripts-roundN.js` | That round's per-persona scripts plus `order`. A new round copies the previous file, so older rounds stay re-runnable. |
+| `summarize.js` | One line per step from a `log.json`: `node summarize.js <outDir> <id>`. |
 | `verify-roundN.js` | Targeted re-checks of that round's fixes. |
 
 Lessons from running it:
@@ -102,8 +116,21 @@ Lessons from running it:
 - **Check what the browser actually exposes**, not what the props say:
   `page.locator('body').ariaSnapshot()` and `aria-checked` on the focused
   element. react-native-web 0.21 drops `accessibilityState`; use `aria-*`.
-- `Alert.alert` is a no-op on react-native-web. Any validation that uses it is
-  silent on web, so grep for it when web testers report "nothing happened".
+- `Alert.alert` is a no-op on react-native-web. Any validation or confirm
+  that uses it is silent on web, so grep for it when web testers report
+  "nothing happened". `src/lib/dialogs.ts` (`confirmAction`, `notify`) is the
+  cross-platform replacement. Multi-choice menus need real UI on web.
+- **Browser dialogs**: the harness answers `confirm`/`alert` according to
+  `t.dialogs.accept` (default: dismiss) and records each one in
+  `t.dialogs.seen` and the step log. Set it to true just before a tester does
+  something they mean, such as going public.
+- **Find nav items by role and name** (`getByRole('link', { name: 'Search' })`),
+  not by visible text: compact layouts drop the text. Accessible names are
+  also what round fixes add, so the harness gets sturdier as the app does.
+- **Back recovery**: when a tester needs the nav from a screen without one,
+  the flow tries the screen's back arrow first, then the nav, and records a
+  `WORKAROUND`. Also open some screens cold (`page.goto` in a new tab) to see
+  what a shared link gives. That's how the dead back arrows were found.
 
 Personas are *simulated*: the script performs the steps, then the notes are
 written by reading the screenshots and DOM in character. Be honest about what
@@ -135,7 +162,17 @@ that fit in a round (aim for 3–6); defer the rest explicitly in the report.
 
 - Fix in the app code; add/adjust jest tests where the logic is testable.
 - `npm run typecheck && npm test` must pass.
-- Re-run the affected tester steps to confirm each fix in the browser.
+- Write `verify-roundN.js`: one targeted check per fix, printing a JSON
+  object of results, on a fresh build and a fresh database.
+- **Re-run every earlier round's verify script too.** Fixes can regress
+  things: round 1's nav fix (`role="link"` on a Pressable) broke Enter on
+  links, and only round 2's keyboard tester caught it.
+- Re-run the whole round's script on a fresh database against the fixed build,
+  and report those "after fixes" scores next to the round score. The round
+  score itself stays the pre-fix one, so rounds compare like with like.
 - Branch per round from the previous round's branch (stacked PRs) so round 2
-  is tested on round 1's fixes. Commit the report + fixes; open the PR with
-  the score table, ranked issues, fixes, and deferred items.
+  is tested on round 1's fixes. A bug found in an earlier round's fix goes on
+  *that* round's branch (and PR), then gets merged forward.
+- Commit the report, fixes and scripts. Open the PR with the score table,
+  ranked issues, fixes, deferred items and verification. For a stacked PR,
+  the base is the previous round's branch.

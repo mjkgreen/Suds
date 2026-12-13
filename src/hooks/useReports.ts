@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { Alert } from 'react-native';
 import { supabase } from '@/lib/supabase';
+import { notify } from '@/lib/dialogs';
 
 export type ReportTargetType = 'drink_log' | 'comment' | 'user';
 
@@ -24,13 +24,13 @@ export function useReportContent(currentUserId: string | undefined) {
       if (error) throw error;
     },
     onSuccess: () => {
-      Alert.alert(
+      notify(
         'Report submitted',
         'Thanks for letting us know. Our team will review this content within 24 hours.',
       );
     },
     onError: () => {
-      Alert.alert('Something went wrong', 'Your report could not be submitted. Please try again.');
+      notify('Something went wrong', 'Your report could not be submitted. Please try again.');
     },
   });
 }

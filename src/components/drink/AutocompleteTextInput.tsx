@@ -10,6 +10,8 @@ interface AutocompleteTextInputProps {
   onSelectSuggestion: (suggestion: DrinkSuggestion) => void;
   getSuggestions: (query: string) => DrinkSuggestion[];
   placeholder?: string;
+  /** Screen-reader name; the placeholder is only an example, not a name. */
+  accessibilityLabel?: string;
 }
 
 export function AutocompleteTextInput({
@@ -18,6 +20,7 @@ export function AutocompleteTextInput({
   onSelectSuggestion,
   getSuggestions,
   placeholder,
+  accessibilityLabel,
 }: AutocompleteTextInputProps) {
   const [focused, setFocused] = useState(false);
   const [inputValue, setInputValue] = useState(value);
@@ -51,6 +54,7 @@ export function AutocompleteTextInput({
         ref={inputRef}
         className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
         placeholder={placeholder}
+        accessibilityLabel={accessibilityLabel}
         placeholderTextColor="#9ca3af"
         value={inputValue}
         onChangeText={handleTextChange}
@@ -71,6 +75,8 @@ export function AutocompleteTextInput({
             <Pressable
               key={`${item.label}:${item.type}`}
               onPress={() => handleSelect(item)}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
               className={`px-4 py-3 active:bg-accent flex-row justify-between items-center ${index < suggestions.length - 1 ? 'border-b border-border/50' : ''}`}
             >
               <Text className="text-foreground text-base font-medium flex-1" numberOfLines={1}>

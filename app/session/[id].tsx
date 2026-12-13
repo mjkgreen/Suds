@@ -48,6 +48,7 @@ import {
   relativeTime,
 } from "@/utils/dateHelpers";
 import { formatMemberNames, getDisplayName, getUsername } from "@/utils/profileHelpers";
+import { goBack } from "@/lib/navigation";
 
 export default function SessionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -214,7 +215,7 @@ export default function SessionDetailScreen() {
       await leaveSession({ sessionId: data.session.id, userId: user.id });
     }
     setConfirmAction(false);
-    router.back();
+    goBack(router);
   }
 
   const memberMap = useMemo(() => {
@@ -293,7 +294,7 @@ export default function SessionDetailScreen() {
       >
         {/* Nav bar */}
         <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
-          <Pressable onPress={() => router.back()} className="p-2">
+          <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel="Back" className="p-2">
             <Ionicons name="close" size={24} color="orange" />
           </Pressable>
           <Text className="font-bold text-foreground text-base">Night Out</Text>

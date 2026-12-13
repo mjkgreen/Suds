@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase";
 import { useAuthStore } from "@/stores/authStore";
 import { InAppNotification } from "@/types/models";
 import { relativeTime } from "@/utils/dateHelpers";
+import { goBack } from "@/lib/navigation";
 
 function notificationText(n: InAppNotification): string {
   const name = n.actor_name ?? "Someone";
@@ -153,7 +154,7 @@ export default function NotificationsScreen() {
 
   const header = (
     <View className={`flex-row items-center px-2 py-3 border-b ${isDark ? "bg-gray-900 border-gray-800" : "bg-white border-gray-100"}`}>
-      <Pressable onPress={() => router.back()} hitSlop={8} className="p-2">
+      <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} className="p-2">
         <Ionicons name="chevron-back" size={24} color={isDark ? "#f9fafb" : "#111827"} />
       </Pressable>
       <Text className={`text-base font-semibold flex-1 ${isDark ? "text-gray-100" : "text-gray-900"}`}>

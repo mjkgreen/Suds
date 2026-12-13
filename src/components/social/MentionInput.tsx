@@ -1,5 +1,5 @@
 import React, { forwardRef, useState } from 'react';
-import { Pressable, StyleProp, Text, TextInput, TextInputInstance, TextInputProps, TextInputSelectionChangeEvent, View, ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleProp, Text, TextInput, TextInputInstance, TextInputKeyPressEvent, TextInputProps, TextInputSelectionChangeEvent, View, ViewStyle } from 'react-native';
 import { Avatar } from '@/components/common/Avatar';
 import { useUserSearch } from '@/hooks/useUserSearch';
 import { activeMentionQuery, insertMention } from '@/lib/mentions';
@@ -11,6 +11,11 @@ interface MentionInputProps extends Omit<TextInputProps, 'value' | 'onChangeText
   suggestionsPosition?: 'above' | 'below';
   containerStyle?: StyleProp<ViewStyle>;
   containerClassName?: string;
+  /**
+   * Web only: called when Enter is pressed without Shift (Shift+Enter still
+   * adds a newline). While @suggestions are open, Enter picks the first one instead.
+   */
+  onEnter?: () => void;
 }
 
 /**
@@ -18,7 +23,7 @@ interface MentionInputProps extends Omit<TextInputProps, 'value' | 'onChangeText
  * matching users; picking one completes "@username ".
  */
 export const MentionInput = forwardRef<TextInputInstance, MentionInputProps>(function MentionInput(
-  { value, onChangeText, suggestionsPosition = 'below', containerStyle, containerClassName, onSelectionChange, ...inputProps },
+  { value, onChangeText, suggestionsPosition = 'below', containerStyle, containerClassName, onSelectionChange, onEnter, onKeyPress, ...inputProps },
   ref,
 ) {
   const [cursor, setCursor] = useState(value.length);
@@ -49,6 +54,16 @@ export const MentionInput = forwardRef<TextInputInstance, MentionInputProps>(fun
     setDismissedAt(mention.start);
   }
 
+  function handleKeyPress(e: TextInputKeyPressEvent) {
+    onKeyPress?.(e);
+    if (Platform.OS !== 'web' || !onEnter) return;
+    const ev = e.nativeEvent as TextInputKeyPressEvent['nativeEvent'] & { shiftKey?: boolean; isComposing?: boolean };
+    if (ev.key !== 'Enter' || ev.shiftKey || ev.isComposing) return;
+    e.preventDefault();
+    if (showing && users.length > 0) pick(users[0].username);
+    else onEnter();
+  }
+
   const suggestions =
     showing && users.length > 0 ? (
       <View className="bg-card border border-border rounded-xl overflow-hidden my-1">
@@ -56,6 +71,8 @@ export const MentionInput = forwardRef<TextInputInstance, MentionInputProps>(fun
           <Pressable
             key={u.id}
             onPress={() => pick(u.username)}
+            accessibilityRole="button"
+            accessibilityLabel={`Mention @${u.username}`}
             className={`flex-row items-center gap-2 px-3 py-2 active:bg-accent ${i > 0 ? 'border-t border-border' : ''}`}
           >
             <Avatar uri={u.avatar_url} name={u.display_name ?? u.username} size={26} />
@@ -77,6 +94,7 @@ export const MentionInput = forwardRef<TextInputInstance, MentionInputProps>(fun
         value={value}
         onChangeText={handleChangeText}
         onSelectionChange={handleSelectionChange}
+        onKeyPress={handleKeyPress}
         autoCorrect={showing ? false : inputProps.autoCorrect}
       />
       {suggestionsPosition === 'below' && suggestions}

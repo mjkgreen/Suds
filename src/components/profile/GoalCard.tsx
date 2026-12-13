@@ -1,7 +1,8 @@
 import React, { useState } from "react";
-import { Alert, Pressable, Text, TextInput, View } from "react-native";
+import { Pressable, Text, TextInput, View } from "react-native";
 import { useGoal, useUpsertGoal } from "@/hooks/useGoals";
 import { UserStats } from "@/types/models";
+import { notify } from "@/lib/dialogs";
 
 interface GoalCardProps {
   userId: string;
@@ -25,7 +26,7 @@ export function GoalCard({ userId, stats }: GoalCardProps) {
   function save() {
     const n = parseInt(inputValue, 10);
     if (!n || n <= 0) {
-      Alert.alert("Invalid goal", "Enter a number greater than 0.");
+      notify("Invalid goal", "Enter a number greater than 0.");
       return;
     }
     upsert.mutate({ userId, weeklyLimit: n });

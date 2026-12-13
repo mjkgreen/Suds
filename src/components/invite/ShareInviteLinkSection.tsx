@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, Alert, Platform, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import { useExistingShareLink, useRevokeShareLink, useShareInviteLink } from "@/hooks/useShareLinks";
 import { ShareLinkKind } from "@/lib/shareLinks";
+import { confirmAction, notify } from "@/lib/dialogs";
 
 interface ShareInviteLinkSectionProps {
   kind: ShareLinkKind;
@@ -24,16 +25,6 @@ const COPY: Record<ShareLinkKind, { title: string; off: string; on: string }> = 
   },
 };
 
-function confirm(title: string, message: string, action: string): Promise<boolean> {
-  if (Platform.OS === "web") return Promise.resolve(window.confirm(`${title}\n\n${message}`));
-  return new Promise((resolve) =>
-    Alert.alert(title, message, [
-      { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
-      { text: action, style: "destructive", onPress: () => resolve(true) },
-    ]),
-  );
-}
-
 /**
  * "Share invite link" for a night out (host only) or a personal invite.
  * Sharing makes the link; "Turn off" revokes it (the next share makes a new one).
@@ -46,7 +37,7 @@ export function ShareInviteLinkSection({ kind, sessionId, sessionTitle, enabled 
 
   async function handleRevoke() {
     if (!link) return;
-    const ok = await confirm(
+    const ok = await confirmAction(
       "Turn off this link?",
       "People who open it will see that it's turned off. Anyone who already joined stays.",
       "Turn off",
@@ -57,7 +48,7 @@ export function ShareInviteLinkSection({ kind, sessionId, sessionTitle, enabled 
   function handleShare() {
     share.mutate(
       { kind, sessionId, sessionTitle },
-      { onError: () => Alert.alert("Couldn't share", "Something went wrong making the link. Try again.") },
+      { onError: () => notify("Couldn't share", "Something went wrong making the link. Try again.") },
     );
   }
 

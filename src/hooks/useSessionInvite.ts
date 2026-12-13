@@ -1,10 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert } from 'react-native';
 import { supabase } from '@/lib/supabase';
 import { InvitePreviewData, SessionWithRole } from '@/types/models';
 import { useSessionStore } from '@/stores/sessionStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useActiveSession, useLeaveSession } from '@/hooks/useSession';
+import { notify } from '@/lib/dialogs';
 
 export function useInviteByToken(token: string | undefined) {
   return useQuery({
@@ -80,11 +80,7 @@ export function useMakeRoomToJoin() {
   async function prepare(): Promise<boolean> {
     if (!activeSession) return true;
     if (activeSession.my_role === 'host') {
-      Alert.alert(
-        'Active Session',
-        'You need to end your current session before joining another.',
-        [{ text: 'OK' }],
-      );
+      notify('Active Session', 'You need to end your current session before joining another.');
       return false;
     }
     if (user?.id) {
