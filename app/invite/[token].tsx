@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import Head from "expo-router/head";
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useColorScheme } from "nativewind";
 import { Avatar } from "@/components/common/Avatar";
@@ -27,6 +27,7 @@ import {
   shareCopy,
 } from "@/lib/shareLinks";
 import { useAuthStore } from "@/stores/authStore";
+import { notify } from "@/lib/dialogs";
 
 // Generic tags for the static export. Link-preview crawlers get per-link ones
 // from api/share-preview.ts (see vercel.json).
@@ -260,7 +261,7 @@ function SignedInInvite({
       } catch (err) {
         const key = err instanceof Error ? err.message : "";
         if (ERROR_TEXT[key]) setFailure(key);
-        else Alert.alert("Could not join", "Something went wrong. Try again.");
+        else notify("Could not join", "Something went wrong. Try again.");
       }
     }
     return (
@@ -294,7 +295,7 @@ function SignedInInvite({
     } catch (err) {
       const key = err instanceof Error ? err.message : "";
       if (ERROR_TEXT[key]) setFailure(key);
-      else Alert.alert("Couldn't follow", "Something went wrong. Try again.");
+      else notify("Couldn't follow", "Something went wrong. Try again.");
     }
   }
 

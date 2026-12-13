@@ -14,6 +14,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useColorScheme } from 'nativewind';
 import { FollowRequest } from '@/types/models';
 import { getDisplayName, getUsername } from '@/utils/profileHelpers';
+import { goBack } from '@/lib/navigation';
 
 function RequestRow({ request, currentUserId }: { request: FollowRequest; currentUserId: string }) {
   const router = useRouter();
@@ -83,7 +84,7 @@ export default function FollowRequestsScreen() {
   return (
     <SafeAreaView className={`flex-1 bg-background ${isDark ? 'dark' : ''}`}>
       <View className="flex-row items-center px-4 py-3 bg-background border-b border-border">
-        <Pressable onPress={() => router.back()} className="p-2 mr-2">
+        <Pressable onPress={() => goBack(router, "/(tabs)/profile")} accessibilityRole="button" accessibilityLabel="Back" className="p-2 mr-2">
           <Ionicons name="arrow-back" size={22} color="orange" />
         </Pressable>
         <Text className="font-bold text-foreground text-base flex-1">Follow Requests</Text>

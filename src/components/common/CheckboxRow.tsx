@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { ComponentRef, ReactNode, useEffect, useRef } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import React, { ReactNode } from 'react';
+import { Pressable, View } from 'react-native';
+import { useSpaceToPress } from '@/hooks/useSpaceToPress';
 
 interface CheckboxRowProps {
   checked: boolean;
@@ -17,23 +18,7 @@ interface CheckboxRowProps {
  * presses for buttons).
  */
 export function CheckboxRow({ checked, onToggle, accessibilityLabel, children }: CheckboxRowProps) {
-  const ref = useRef<ComponentRef<typeof Pressable>>(null);
-  const toggle = useRef(onToggle);
-  toggle.current = onToggle;
-
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const el = ref.current as unknown as HTMLElement | null;
-    if (!el?.addEventListener) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.key === ' ' || e.key === 'Spacebar') && e.target === el) {
-        e.preventDefault(); // don't scroll the page
-        toggle.current();
-      }
-    };
-    el.addEventListener('keydown', onKeyDown);
-    return () => el.removeEventListener('keydown', onKeyDown);
-  }, []);
+  const ref = useSpaceToPress(onToggle);
 
   return (
     <Pressable

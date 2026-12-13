@@ -3,7 +3,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   Text,
   View,
@@ -18,6 +17,8 @@ import {
   useMakeRoomToJoin,
 } from "@/hooks/useSessionInvite";
 import { getDisplayName } from "@/utils/profileHelpers";
+import { notify } from "@/lib/dialogs";
+import { goBack } from "@/lib/navigation";
 
 export default function JoinSessionScreen() {
   const { token } = useLocalSearchParams<{ token: string }>();
@@ -40,10 +41,10 @@ export default function JoinSessionScreen() {
     setJoining(true);
     try {
       await acceptInvite(token);
-      router.back();
+      goBack(router);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to join session";
-      Alert.alert("Could not join", msg);
+      notify("Could not join", msg);
     } finally {
       setJoining(false);
     }
@@ -52,7 +53,7 @@ export default function JoinSessionScreen() {
   async function handleDecline() {
     if (!data || "error" in data) return;
     await declineInvite(data.invite.id);
-    router.back();
+    goBack(router);
   }
 
   const isWorking = joining || isAccepting || isLeaving || isDeclining;
@@ -83,7 +84,7 @@ export default function JoinSessionScreen() {
             {messages[errKey] ?? messages.unknown}
           </Text>
           <Pressable
-            onPress={() => router.back()}
+            onPress={() => goBack(router)}
             className="mt-4 bg-primary rounded-full px-6 py-3"
           >
             <Text className="text-white font-bold">Go Back</Text>

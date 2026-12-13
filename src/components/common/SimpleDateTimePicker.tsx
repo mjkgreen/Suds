@@ -353,12 +353,15 @@ interface SimpleDateTimePickerProps {
   value: string; // ISO string
   onChange: (value: string) => void;
   label?: string;
+  /** Screen-reader name for the button that opens the picker; defaults to `label`. */
+  accessibilityLabel?: string;
 }
 
 export function SimpleDateTimePicker({
   value,
   onChange,
   label = 'Date & Time',
+  accessibilityLabel,
 }: SimpleDateTimePickerProps) {
   const [modalVisible, setModalVisible] = useState(false);
   const [activeTab, setActiveTab] = useState<'date' | 'time'>('date');
@@ -387,6 +390,8 @@ export function SimpleDateTimePicker({
     <View>
       <Pressable
         onPress={handleOpen}
+        accessibilityRole="button"
+        accessibilityLabel={`${accessibilityLabel ?? label}: ${displayDate}`}
         className="bg-card border border-border rounded-xl px-4 py-3 flex-row items-center justify-between"
       >
         <Text className="text-foreground text-base">{displayDate}</Text>

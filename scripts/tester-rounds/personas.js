@@ -35,6 +35,15 @@ module.exports = (round) => ({
     ],
     heightFt: '5', heightIn: '4', weight: '130', birthYear: 2003, birthDay: 20,
   },
+  // New in round 2.
+  dev: {
+    id: 'dev', viewport: { width: 390, height: 844 }, contextOptions: { isMobile: true, hasTouch: true, deviceScaleFactor: 1 },
+    bio: 'Dev, 29, privacy-minded software engineer. Phone. Locks everything down first, checks what others can see, signs out and back in to see what sticks.',
+    email: `dev.k.r${round}.${stamp}@example.com`, username: `devk_${round}${stamp.slice(-3)}`, display: 'Dev Kapoor',
+    password: 'correct-horse-9', name: 'Dev Kapoor',
+    signUpAttempts: [{ why: 'first try', age: true, tos: true }],
+    heightFt: '5', heightIn: '11', weight: '165', birthYear: 1997, birthDay: 14,
+  },
   sam: {
     id: 'sam', viewport: { width: 640, height: 450 }, contextOptions: { deviceScaleFactor: 2 },
     bio: 'Sam, 41, accountant with low vision. Laptop at 200% zoom (640×450 CSS px), keyboard first, relies on labels.',

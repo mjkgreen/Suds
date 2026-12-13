@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import { ActivityIndicator, Alert, Pressable } from "react-native";
+import { ActivityIndicator, Pressable } from "react-native";
 import { useShareInviteLink } from "@/hooks/useShareLinks";
+import { notify } from "@/lib/dialogs";
 
 interface InviteFriendsButtonProps {
   /** Icon size; the button's padding stays the same. */
@@ -18,7 +19,7 @@ export function InviteFriendsButton({ size = 20 }: InviteFriendsButtonProps) {
   function handlePress() {
     share.mutate(
       { kind: "profile" },
-      { onError: () => Alert.alert("Couldn't share", "Something went wrong making the link. Try again.") },
+      { onError: () => notify("Couldn't share", "Something went wrong making the link. Try again.") },
     );
   }
 

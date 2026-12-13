@@ -23,12 +23,11 @@ export function useNotificationPreferences(
   return useQuery({
     queryKey: ['notification-preferences', userId],
     queryFn: async (): Promise<NotificationPreferences> => {
-      // Ensure a row exists with defaults; ignore conflict if it already does
+      // Ensure a row exists with defaults. ON CONFLICT DO NOTHING, so an
+      // existing row is left alone (a plain insert logged a 409 every fetch).
       await supabase
         .from('notification_preferences')
-        .insert({ user_id: userId! })
-        .select()
-        .maybeSingle();
+        .upsert({ user_id: userId! }, { onConflict: 'user_id', ignoreDuplicates: true });
 
       const { data, error } = await supabase
         .from('notification_preferences')

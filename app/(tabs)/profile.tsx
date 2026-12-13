@@ -65,9 +65,15 @@ function StatBlock({ label, value }: { label: string; value: string | number }) 
 
 function TabBar({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
   return (
-    <View className="flex-row bg-card border-b border-border px-6">
+    <View role="tablist" className="flex-row bg-card border-b border-border px-6">
       {(["progress", "activities"] as Tab[]).map((tab) => (
-        <Pressable key={tab} onPress={() => onChange(tab)} className="mr-6 py-3">
+        <Pressable
+          key={tab}
+          onPress={() => onChange(tab)}
+          className="mr-6 py-3"
+          role="tab"
+          aria-selected={active === tab}
+        >
           <Text
             className={active === tab ? "font-bold text-primary text-sm" : "font-medium text-muted-foreground text-sm"}
           >
@@ -246,13 +252,13 @@ export default function ProfileScreen() {
             {/* Action buttons */}
             <View style={{ flexDirection: "row", gap: 8 }}>
               <InviteFriendsButton size={16} />
-              <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/edit")}>
+              <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/edit")} accessibilityRole="button" accessibilityLabel="Edit profile">
                 <Ionicons name="pencil-sharp" size={16} color="#6b7280" />
               </Pressable>
-              <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/settings")}>
+              <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/settings")} accessibilityRole="button" accessibilityLabel="Settings">
                 <Ionicons name="settings-outline" size={16} color="#6b7280" />
               </Pressable>
-              <Pressable className="bg-accent rounded-xl p-2" onPress={signOut}>
+              <Pressable className="bg-accent rounded-xl p-2" onPress={signOut} accessibilityRole="button" accessibilityLabel="Sign out">
                 <Ionicons name="log-out-outline" size={16} color="#6b7280" />
               </Pressable>
             </View>
@@ -269,13 +275,13 @@ export default function ProfileScreen() {
           </View>
           <View className="flex-row gap-2">
             <InviteFriendsButton size={20} />
-            <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/edit")}>
+            <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/edit")} accessibilityRole="button" accessibilityLabel="Edit profile">
               <Ionicons name="pencil-sharp" size={20} color="#6b7280" />
             </Pressable>
-            <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/settings")}>
+            <Pressable className="bg-accent rounded-xl p-2" onPress={() => router.push("/user/settings")} accessibilityRole="button" accessibilityLabel="Settings">
               <Ionicons name="settings-outline" size={20} color="#6b7280" />
             </Pressable>
-            <Pressable className="bg-accent rounded-xl p-2" onPress={signOut}>
+            <Pressable className="bg-accent rounded-xl p-2" onPress={signOut} accessibilityRole="button" accessibilityLabel="Sign out">
               <Ionicons name="log-out-outline" size={20} color="#6b7280" />
             </Pressable>
           </View>

@@ -19,6 +19,7 @@ import { resolveLocationName } from "@/utils/locationPrivacy";
 import { backfillFromPhoto, PhotoMeta, shouldOpenCamera } from "@/lib/capture";
 import { LocalMedia, MAX_MEDIA } from "@/lib/media";
 import { LogDrinkFormData, TaggedUser } from "@/types/models";
+import { goBack } from "@/lib/navigation";
 
 const DEFAULT_VALUES: LogDrinkFormData = {
   drink_type: "beer",
@@ -212,7 +213,7 @@ export default function LogScreen() {
           onVideo={addCapturedVideo}
           onPickLibrary={pickFromLibrary}
           onSkip={() => setStage("form")}
-          onClose={() => router.back()}
+          onClose={() => goBack(router)}
         />
         {cropper}
       </>
@@ -226,7 +227,7 @@ export default function LogScreen() {
         <View className="flex-1 relative">
           {/* Header */}
           <View className="flex-row items-center justify-between px-6 py-2 bg-transparent border-b border-border/50">
-            <Pressable onPress={() => router.back()} className="py-1 pr-4">
+            <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel="Cancel" className="py-1 pr-4">
               <Text className="text-primary font-medium text-base">Cancel</Text>
             </Pressable>
             <Text className="text-lg font-bold text-foreground">Log a Drink</Text>
@@ -293,7 +294,7 @@ export default function LogScreen() {
             />
           </View>
         </View>
-        <KeyboardToolbar />
+        {Platform.OS !== "web" && <KeyboardToolbar />}
         {cropper}
       </View>
     </>

@@ -391,6 +391,8 @@ export const SessionCard = React.memo(function SessionCard({ group, currentUserI
           <Pressable
             className="flex-1 bg-primary rounded-xl py-2.5 items-center"
             onPress={(e) => { e.stopPropagation(); router.push("/(tabs)/log"); }}
+            accessibilityRole="button"
+            accessibilityLabel="Log a drink"
           >
             <Text className="text-primary-foreground font-semibold text-sm">+ Log a Drink</Text>
           </Pressable>
@@ -398,6 +400,9 @@ export const SessionCard = React.memo(function SessionCard({ group, currentUserI
             className="flex-1 bg-card border border-primary/30 rounded-xl py-2.5 items-center"
             onPress={(e) => { e.stopPropagation(); onEnd?.(); }}
             disabled={isEnding}
+            accessibilityRole="button"
+            accessibilityLabel={isEnding ? "Ending night out" : "End night out"}
+            aria-disabled={isEnding}
           >
             <Text className="text-primary font-semibold text-sm">{isEnding ? "Ending…" : "End Night Out"}</Text>
           </Pressable>
@@ -409,7 +414,13 @@ export const SessionCard = React.memo(function SessionCard({ group, currentUserI
         <>
           <View className="flex-row justify-evenly items-center gap-4 mt-3 pt-2 border-t border-border/50">
             <View className="flex-row items-center gap-1">
-              <Pressable onPress={handleLike} className="flex-row items-center gap-1" hitSlop={8}>
+              <Pressable
+                onPress={handleLike}
+                className="flex-row items-center gap-1"
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={userLiked ? "Unlike" : "Like"}
+              >
                 <Ionicons
                   name={userLiked ? "heart" : "heart-outline"}
                   size={30}
@@ -433,6 +444,8 @@ export const SessionCard = React.memo(function SessionCard({ group, currentUserI
               }}
               className="flex-row items-center gap-1"
               hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={commentCount > 0 ? `Comments, ${commentCount}` : "Comment"}
             >
               <Ionicons name="chatbubble-outline" size={30} color="gray" />
               {commentCount > 0 && <Text className="text-muted-foreground text-xs">{commentCount}</Text>}
@@ -443,6 +456,7 @@ export const SessionCard = React.memo(function SessionCard({ group, currentUserI
                 shareNightOut();
               }}
               hitSlop={8}
+              accessibilityRole="button"
               accessibilityLabel="Share"
             >
               <Ionicons name="paper-plane-outline" size={28} color="gray" />

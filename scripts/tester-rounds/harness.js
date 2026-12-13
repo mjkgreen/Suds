@@ -34,7 +34,14 @@ async function startTester(browser, persona, outDir) {
   page.on('pageerror', e => errors.push('pageerror: ' + e.message.slice(0, 300)));
   page.on('requestfailed', r => failed.push(`${r.method()} ${r.url().slice(0, 120)} ${r.failure()?.errorText}`));
   page.on('response', r => { if (r.status() >= 400 && !r.url().includes('/functions/')) failed.push(`${r.status()} ${r.request().method()} ${r.url().slice(0, 140)}`); });
-  page.on('dialog', d => { log.steps.push({ dialog: d.message() }); d.dismiss(); });
+  // Browser dialogs (confirm/alert) are logged and answered per `dialogs.accept`,
+  // which a script can flip mid-run (testers who mean it click OK).
+  const dialogs = { accept: !!persona.acceptDialogs, seen: [] };
+  page.on('dialog', d => {
+    dialogs.seen.push(d.message().split('\n')[0]);
+    log.steps.push({ dialog: d.message(), answered: dialogs.accept ? 'accept' : 'dismiss' });
+    void (dialogs.accept ? d.accept() : d.dismiss());
+  });
 
   async function step(name, fn) {
     errors = []; failed = [];
@@ -54,7 +61,7 @@ async function startTester(browser, persona, outDir) {
     return rec;
   }
   const save = () => fs.writeFileSync(path.join(outDir, 'log.json'), JSON.stringify(log, null, 2));
-  return { ctx, page, step, log, save, APP };
+  return { ctx, page, step, log, save, APP, dialogs };
 }
 
 // Helpers that work on react-native-web output.

@@ -31,6 +31,8 @@ import { useAuthStore } from "@/stores/authStore";
 import { DrinkComment, DrinkLog, DrinkType, Profile } from "@/types/models";
 import { relativeTime, formatDateTime } from "@/utils/dateHelpers";
 import { getDisplayName, getUsername } from "@/utils/profileHelpers";
+import { confirmAction } from "@/lib/dialogs";
+import { goBack } from "@/lib/navigation";
 
 export default function DrinkDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -98,21 +100,16 @@ export default function DrinkDetailScreen() {
   function handleBlockAuthor() {
     if (!data?.profile) return;
     const username = data.profile.username;
-    Alert.alert(
+    void confirmAction(
       `Block @${username}?`,
       "You won't see each other's drinks, comments, or likes, and you'll stop following each other.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Block",
-          style: "destructive",
-          onPress: () => {
-            block.mutate(data.user_id);
-            router.back();
-          },
-        },
-      ],
-    );
+      "Block",
+      { destructive: true },
+    ).then((ok) => {
+      if (!ok) return;
+      block.mutate(data.user_id);
+      goBack(router);
+    });
   }
 
   function handleMoreOptions() {
@@ -138,17 +135,9 @@ export default function DrinkDetailScreen() {
 
   async function handleDelete() {
     if (!data || !user) return;
-    Alert.alert("Delete Drink?", "This cannot be undone.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: async () => {
-          await deleteDrink({ id: data.id, userId: user.id });
-          router.replace("/(tabs)/feed");
-        },
-      },
-    ]);
+    if (!(await confirmAction("Delete Drink?", "This cannot be undone.", "Delete", { destructive: true }))) return;
+    await deleteDrink({ id: data.id, userId: user.id });
+    router.replace("/(tabs)/feed");
   }
 
   if (isLoading || !data) {
@@ -171,7 +160,7 @@ export default function DrinkDetailScreen() {
       >
       {/* Nav bar */}
       <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
-        <Pressable onPress={() => router.back()} className="p-2">
+        <Pressable onPress={() => goBack(router)} accessibilityRole="button" accessibilityLabel="Back" className="p-2">
           <Ionicons name="close" size={24} color="orange" />
         </Pressable>
         <Text className="font-bold text-foreground text-base">Drink</Text>

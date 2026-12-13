@@ -102,6 +102,8 @@ export function DrinkFormBody({
           <Pressable
             className="bg-card border-2 border-dashed border-border rounded-xl py-8 items-center active:bg-accent"
             onPress={onAddPhoto}
+            accessibilityRole="button"
+            accessibilityLabel="Add a photo or video"
           >
             <Ionicons name="camera-outline" size={30} color={PRIMARY} />
             <Text className="text-foreground text-sm font-semibold mt-1">Add a photo or video</Text>
@@ -140,6 +142,8 @@ export function DrinkFormBody({
                   <Pressable
                     className="absolute top-1 right-1 bg-black/60 rounded-full p-0.5"
                     onPress={() => onRemovePhoto(index)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remove ${isVideo ? "video" : "photo"} ${index + 1}`}
                     hitSlop={8}
                   >
                     <Ionicons name="close" size={14} color="#fff" />
@@ -160,6 +164,8 @@ export function DrinkFormBody({
                 style={{ width: THUMB_HEIGHT, height: THUMB_HEIGHT }}
                 className="bg-card border-2 border-dashed border-border rounded-xl items-center justify-center active:bg-accent"
                 onPress={onAddPhoto}
+                accessibilityRole="button"
+                accessibilityLabel="Add another photo or video"
               >
                 <Ionicons name="add" size={22} color={mutedIcon} />
                 <Text className="text-muted-foreground text-[10px] mt-0.5">Add</Text>
@@ -180,6 +186,7 @@ export function DrinkFormBody({
               <TextInput
                 className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                 placeholder="e.g. Birthday party, Game night…"
+                accessibilityLabel="Event or occasion"
                 placeholderTextColor="hsl(var(--muted-foreground))"
                 value={value}
                 onChangeText={onChange}
@@ -194,12 +201,12 @@ export function DrinkFormBody({
 
       {/* Drink Type */}
       <View className="mt-4 mb-6">
-        <Text className="text-foreground font-semibold px-6 mb-3">Type</Text>
+        <Text nativeID="drink-type-label" className="text-foreground font-semibold px-6 mb-3">Type</Text>
         <Controller
           control={control}
           name="drink_type"
           render={({ field: { value, onChange } }) => (
-            <View className="px- ">
+            <View role="radiogroup" aria-labelledby="drink-type-label">
               <DrinkTypePicker value={value} onChange={onChange} />
             </View>
           )}
@@ -219,6 +226,7 @@ export function DrinkFormBody({
             }}
             getSuggestions={(q) => searchBrands(q, drinkType, catalog.brands)}
             placeholder="e.g. Guinness, Moosehead"
+            accessibilityLabel="Brand"
           />
         </View>
 
@@ -234,6 +242,7 @@ export function DrinkFormBody({
             }}
             getSuggestions={(q) => searchDrinkNames(q, drinkType, catalog.names)}
             placeholder="e.g. IPA, Old Fashioned"
+            accessibilityLabel="Drink name"
           />
         </View>
 
@@ -243,6 +252,8 @@ export function DrinkFormBody({
             <Text className="text-foreground font-semibold mb-2">Rating</Text>
             <Pressable
               onPress={() => setRatingPickerVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Rating: ${rating ? `${rating} out of 10` : "not rated"}`}
               className="bg-card border border-border rounded-xl px-4 py-3 flex-row items-center justify-between"
             >
               <Text className="text-foreground text-base font-bold">{rating ? `${rating}/10` : "— —"}</Text>
@@ -253,10 +264,12 @@ export function DrinkFormBody({
             <Text className="text-foreground font-semibold mb-2">Quantity</Text>
             <Pressable
               onPress={() => setQuantityPickerVisible(true)}
+              accessibilityRole="button"
+              accessibilityLabel={`Quantity: ${quantity} ${quantity === 1 ? "drink" : "drinks"}`}
               className="bg-card border border-border rounded-xl px-4 py-3 flex-row items-center justify-between"
             >
               <Text className="text-foreground text-base font-bold">{quantity}</Text>
-              <Text className="text-muted-foreground text-xs">Drinks</Text>
+              <Text className="text-muted-foreground text-xs">{quantity === 1 ? "Drink" : "Drinks"}</Text>
             </Pressable>
           </View>
         </View>
@@ -269,7 +282,11 @@ export function DrinkFormBody({
               control={control}
               name="logged_at"
               render={({ field: { value, onChange } }) => (
-                <SimpleDateTimePicker value={value || new Date().toISOString()} onChange={onChange} />
+                <SimpleDateTimePicker
+                  value={value || new Date().toISOString()}
+                  onChange={onChange}
+                  accessibilityLabel="Started at"
+                />
               )}
             />
           </View>
@@ -279,7 +296,11 @@ export function DrinkFormBody({
             <View className="flex-row items-center justify-between mb-2">
               <Text className="text-foreground font-semibold">Ended At</Text>
               {watch("ended_at") && (
-                <Pressable onPress={() => setValue("ended_at", undefined)}>
+                <Pressable
+                  onPress={() => setValue("ended_at", undefined)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear end time"
+                >
                   <Text className="text-destructive text-xs">Clear</Text>
                 </Pressable>
               )}
@@ -293,6 +314,7 @@ export function DrinkFormBody({
                     value={value || ""}
                     onChange={onChange}
                     label="End Time"
+                    accessibilityLabel="Ended at"
                   />
                 )}
               />
@@ -303,6 +325,8 @@ export function DrinkFormBody({
                   baseTime.setHours(baseTime.getHours() + 2);
                   setValue("ended_at", baseTime.toISOString());
                 }}
+                accessibilityRole="button"
+                accessibilityLabel="Add end time"
                 className="bg-card border border-border border-dashed rounded-xl px-4 py-3 items-center justify-center"
               >
                 <Text className="text-muted-foreground text-sm font-medium">+ Add Time</Text>
@@ -344,6 +368,7 @@ export function DrinkFormBody({
               <MentionInput
                 className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                 placeholder="How was it? Any thoughts? @mention friends"
+                accessibilityLabel="Notes"
                 placeholderTextColor="hsl(var(--muted-foreground))"
                 value={value ?? ""}
                 onChangeText={onChange}

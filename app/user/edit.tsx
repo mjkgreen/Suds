@@ -24,6 +24,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { useColorScheme } from "nativewind";
 import { Profile } from "@/types/models";
 import { BirthdatePicker } from "@/components/profile/BirthdatePicker";
+import { goBack } from "@/lib/navigation";
 
 function formatDisplayDate(dateStr: string | null | undefined): string {
   if (!dateStr) return "";
@@ -162,7 +163,7 @@ export default function EditProfileScreen() {
         setProfile(updated as Profile);
       }
       setSaved(true);
-      setTimeout(() => router.back(), 800);
+      setTimeout(() => goBack(router, "/(tabs)/profile"), 800);
     } catch (err: any) {
       setError(err.message ?? "Failed to save profile.");
     }
@@ -351,7 +352,7 @@ export default function EditProfileScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : "height"} className="flex-1">
         <View className="flex-row items-center px-4 py-3 bg-background border-b border-border" style={{ zIndex: 200 }}>
           <TouchableOpacity
-            onPress={() => router.canGoBack() ? router.back() : router.push("/(tabs)/profile" as never)}
+            onPress={() => goBack(router, "/(tabs)/profile")}
             style={{ padding: 8, marginRight: 8 }}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >

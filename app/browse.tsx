@@ -9,6 +9,7 @@ import { DrinkCard } from "@/components/drink/DrinkCard";
 import { DrinkMatch, useMatchingDrinks } from "@/hooks/usePlaceDrinkSearch";
 import { useAuthStore } from "@/stores/authStore";
 import { FeedItem } from "@/types/models";
+import { goBack } from "@/lib/navigation";
 
 /**
  * Recent drinks at one place (?place=…) or with one brand / drink name
@@ -47,7 +48,7 @@ export default function BrowseScreen() {
         <title>{`${title} | Suds`}</title>
       </Head>
       <View className="flex-row items-center px-4 py-3 bg-background border-b border-border">
-        <Pressable onPress={() => router.back()} className="p-2 mr-2" accessibilityLabel="Back">
+        <Pressable onPress={() => goBack(router)} className="p-2 mr-2" accessibilityLabel="Back">
           <Ionicons name="arrow-back" size={22} color="orange" />
         </Pressable>
         <View className="flex-1">
