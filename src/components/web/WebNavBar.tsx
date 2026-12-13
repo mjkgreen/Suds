@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { usePathname, useRouter } from "expo-router";
+import { Link, usePathname, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
@@ -114,9 +114,10 @@ export function WebNavBar() {
         }}
       >
         {/* Logo */}
+        {/* Real links (<a href>), not Pressables with role="link": react-native-web
+            leaves Enter on a link to the browser, which does nothing without an href. */}
+        <Link href={"/(tabs)/feed" as never} asChild>
         <Pressable
-          onPress={() => router.push("/(tabs)/feed" as never)}
-          accessibilityRole="link"
           accessibilityLabel="Suds home"
           style={{ marginRight: compact ? 8 : 24, flexDirection: "row", alignItems: "center", gap: 8 }}
         >
@@ -131,16 +132,15 @@ export function WebNavBar() {
             </Text>
           )}
         </Pressable>
+        </Link>
 
         {/* Nav links */}
         <View style={{ flexDirection: "row", alignItems: "center", flex: 1, gap: compact ? 0 : 4 }}>
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
             return (
+              <Link key={item.label} href={item.href as never} asChild>
               <Pressable
-                key={item.label}
-                onPress={() => router.push(item.href as never)}
-                accessibilityRole="link"
                 accessibilityLabel={item.label}
                 style={{
                   flexDirection: "row",
@@ -167,6 +167,7 @@ export function WebNavBar() {
                   </Text>
                 )}
               </Pressable>
+              </Link>
             );
           })}
         </View>

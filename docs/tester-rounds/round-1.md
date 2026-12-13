@@ -88,9 +88,13 @@ the calendar got squeezed to zero and couldn't be scrolled. With no birthdate,
 ## Fixes in this PR
 
 - **`WebNavBar`**: below 600px it switches to a compact layout (icons only,
-  no wordmark, tighter padding), so everything fits at 360px. Each item has a
-  link or button role and an accessible name ("Search", "Log a drink", "Account
-  menu", "Notifications, 3 unread").
+  no wordmark, tighter padding), so everything fits at 360px. Each item has an
+  accessible name ("Search", "Log a drink", "Account menu", "Notifications, 3
+  unread"). Feed, Map, Search and the logo are real links: expo-router
+  `<Link asChild>` renders `<a href>`. A first attempt used `role="link"` on a
+  Pressable; react-native-web then leaves Enter to the browser, which does
+  nothing without an `href`. Round 2's keyboard tester caught that, so it was
+  fixed here before merging.
 - **`BirthdatePicker`**: the sheet sizes to its content, up to 92% of the
   screen. Everything above the footer scrolls, and the year grid gets a fixed
   scroll height, so the calendar can't be squeezed to nothing.
@@ -120,7 +124,7 @@ through `aria-*` props, which React Native also supports on native.
 production build at 360×740 and at 640×450 (200% zoom):
 
 - No sideways scroll. Feed, Map and Search are all tappable; Search opens from
-  the nav.
+  the nav, and Enter on a focused nav link navigates.
 - The name field starts empty. An empty name and an empty step 2 both show
   inline errors.
 - The birthdate is picked at 200% zoom, and onboarding completes and lands on

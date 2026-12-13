@@ -37,6 +37,11 @@ const results = {};
     await page.getByRole('link', { name: 'Search', exact: true }).first().click();
     await page.waitForTimeout(800);
     results[id + '.searchViaNav'] = page.url();
+    // Keyboard: Enter on a focused nav link must navigate too (a role="link"
+    // without an href silently didn't).
+    await page.getByRole('link', { name: 'Feed', exact: true }).first().focus();
+    await page.keyboard.press('Enter'); await page.waitForTimeout(800);
+    results[id + '.feedViaKeyboardEnter'] = page.url();
     // stale-cache bug: reload on /log right after onboarding
     await page.goto(t.APP + '/log', { waitUntil: 'networkidle' }); await page.waitForTimeout(2500);
     results[id + '.reloadOnLogStays'] = page.url();
