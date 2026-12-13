@@ -211,12 +211,16 @@ export function BirthdatePicker({
       >
         <Pressable
           style={isDesktop
-            ? { width: 420, height: "85%", borderRadius: 24, padding: 24, backgroundColor: undefined }
-            : { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, height: "72%" }
+            ? { width: 420, maxHeight: "85%", borderRadius: 24, padding: 24, backgroundColor: undefined }
+            : { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: "92%" }
           }
           className="bg-card"
           onPress={(e) => e.stopPropagation()}
         >
+          {/* Everything above the footer scrolls, so a short screen (a phone
+              held sideways, or a browser zoomed to 200%) can still reach the
+              calendar instead of squeezing it to nothing. */}
+          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
           {/* Header */}
           <View className="flex-row items-center justify-between mb-4">
             <View>
@@ -342,9 +346,9 @@ export function BirthdatePicker({
           </View>
 
           {/* MAIN CALENDAR / SELECTOR BODY */}
-          <View className="flex-1 justify-center mb-4">
+          <View className="mb-4">
             {mode === "days" && (
-              <View className="flex-1">
+              <View>
                 {/* Weekday Names Header */}
                 <View className="flex-row mb-2">
                   {WEEKDAYS.map((day, idx) => (
@@ -402,7 +406,7 @@ export function BirthdatePicker({
             )}
 
             {mode === "months" && (
-              <View className="flex-1">
+              <View>
                 <Text className="text-xs font-bold text-muted-foreground uppercase mb-3 tracking-wider px-1">
                   Select Month
                 </Text>
@@ -436,14 +440,15 @@ export function BirthdatePicker({
             )}
 
             {mode === "years" && (
-              <View className="flex-1">
+              <View>
                 <Text className="text-xs font-bold text-muted-foreground uppercase mb-3 tracking-wider px-1">
                   Select Year (Decades)
                 </Text>
                 <ScrollView
                   ref={yearScrollRef}
                   showsVerticalScrollIndicator={false}
-                  className="flex-1"
+                  nestedScrollEnabled
+                  style={{ height: 240 }}
                 >
                   <View className="flex-row flex-wrap gap-2 justify-between pb-6">
                     {years.map((yValue) => {
@@ -475,6 +480,7 @@ export function BirthdatePicker({
               </View>
             )}
           </View>
+          </ScrollView>
 
           {/* Bottom Action Footer — mobile only */}
           {!isDesktop && (

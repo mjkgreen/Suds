@@ -5,7 +5,6 @@ import {
   TextInput,
   TouchableOpacity,
   ScrollView,
-  Alert,
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
@@ -17,6 +16,7 @@ import { BirthdatePicker } from "@/components/profile/BirthdatePicker";
 import { checkLegalAge, underageMessage } from "@/lib/ageCheck";
 import { rememberAgeCheck } from "@/hooks/useLegalAgeGate";
 import { homeRoute } from "@/hooks/useShareLinks";
+import { initialDisplayName, stepOneError, stepTwoError } from "@/lib/onboarding";
 
 // ─── Unit Toggle ─────────────────────────────────────────────────────────────
 
@@ -28,11 +28,13 @@ interface UnitToggleProps {
 
 function UnitToggle({ options, value, onChange }: UnitToggleProps) {
   return (
-    <View className="flex-row bg-muted rounded-lg p-1 mb-3">
+    <View className="flex-row bg-muted rounded-lg p-1 mb-3" accessibilityRole="radiogroup">
       {options.map((opt) => (
         <TouchableOpacity
           key={opt.value}
           onPress={() => onChange(opt.value)}
+          accessibilityRole="radio"
+          aria-checked={value === opt.value}
           className={`flex-1 py-2 px-4 rounded-md items-center ${value === opt.value ? "bg-card shadow-sm" : ""}`}
         >
           <Text className={`font-medium ${value === opt.value ? "text-primary" : "text-muted-foreground"}`}>
@@ -48,12 +50,14 @@ function UnitToggle({ options, value, onChange }: UnitToggleProps) {
 
 export default function OnboardingScreen() {
   const router = useRouter();
-  const { profile, setProfile } = useAuthStore();
+  const { profile, user, setProfile } = useAuthStore();
   const [step, setStep] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
+  // Shown inline: Alert.alert does nothing on web, so problems used to be silent there.
+  const [error, setError] = useState<{ title?: string; message: string } | null>(null);
 
   const [username, setUsername] = useState(profile?.username || "");
-  const [name, setName] = useState(profile?.display_name || "");
+  const [name, setName] = useState(() => initialDisplayName(profile?.display_name, user?.email));
 
   const [heightUnit, setHeightUnit] = useState<"in" | "cm">("in");
   const [heightFt, setHeightFt] = useState("");
@@ -67,30 +71,18 @@ export default function OnboardingScreen() {
   const [isDatePickerVisible, setIsDatePickerVisible] = useState(false);
 
   const handleNextStep = async () => {
+    setError(null);
     if (step === 1) {
-      if (!username.trim() || !name.trim()) {
-        Alert.alert("Error", "Username and name are required.");
+      const problem = stepOneError(name, username);
+      if (problem) {
+        setError({ message: problem });
         return;
       }
       setStep(2);
     } else {
-      if (heightUnit === "in") {
-        if (!heightFt.trim() || !heightIn.trim()) {
-          Alert.alert("Error", "Please enter your height (feet and inches).");
-          return;
-        }
-      } else {
-        if (!heightCm.trim()) {
-          Alert.alert("Error", "Please enter your height in cm.");
-          return;
-        }
-      }
-      if (!weightValue.trim()) {
-        Alert.alert("Error", "Weight is required for BAC calculations.");
-        return;
-      }
-      if (!birthdate) {
-        Alert.alert("Error", "Date of birth is required for BAC calculations.");
+      const problem = stepTwoError({ heightUnit, heightFt, heightIn, heightCm, weightValue, birthdate });
+      if (problem) {
+        setError({ message: problem });
         return;
       }
       // Must be of legal drinking age where they are: checked against the
@@ -103,7 +95,7 @@ export default function OnboardingScreen() {
         setIsLoading(false);
       }
       if (!ageCheck.allowed) {
-        Alert.alert("Suds is for adults", underageMessage(ageCheck));
+        setError({ title: "Suds is for adults", message: underageMessage(ageCheck) });
         return;
       }
       if (profile) rememberAgeCheck(profile.id, true);
@@ -160,7 +152,7 @@ export default function OnboardingScreen() {
       router.replace(homeRoute() as never);
     } catch (err: any) {
       console.error(err);
-      Alert.alert("Error", err.message || "Failed to complete onboarding");
+      setError({ message: err.message || "Couldn't finish setting up your profile. Please try again." });
     } finally {
       setIsLoading(false);
     }
@@ -195,6 +187,7 @@ export default function OnboardingScreen() {
               <TextInput
                 className="bg-card text-foreground p-4 rounded-xl border border-border"
                 placeholder="Your full name"
+                accessibilityLabel="Name"
                 placeholderTextColor="#64748b"
                 value={name}
                 onChangeText={setName}
@@ -206,6 +199,7 @@ export default function OnboardingScreen() {
               <TextInput
                 className="bg-card text-foreground p-4 rounded-xl border border-border"
                 placeholder="Choose a username"
+                accessibilityLabel="Username"
                 placeholderTextColor="#64748b"
                 autoCapitalize="none"
                 value={username}
@@ -234,6 +228,7 @@ export default function OnboardingScreen() {
                     <TextInput
                       className="bg-card text-foreground p-4 rounded-xl border border-border"
                       placeholder="ft"
+                      accessibilityLabel="Height, feet"
                       placeholderTextColor="#64748b"
                       keyboardType="numeric"
                       value={heightFt}
@@ -245,6 +240,7 @@ export default function OnboardingScreen() {
                     <TextInput
                       className="bg-card text-foreground p-4 rounded-xl border border-border"
                       placeholder="in"
+                      accessibilityLabel="Height, inches"
                       placeholderTextColor="#64748b"
                       keyboardType="numeric"
                       value={heightIn}
@@ -257,6 +253,7 @@ export default function OnboardingScreen() {
                 <TextInput
                   className="bg-card text-foreground p-4 rounded-xl border border-border"
                   placeholder="Height in cm"
+                  accessibilityLabel="Height in centimetres"
                   placeholderTextColor="#64748b"
                   keyboardType="numeric"
                   value={heightCm}
@@ -281,6 +278,7 @@ export default function OnboardingScreen() {
               <TextInput
                 className="bg-card text-foreground p-4 rounded-xl border border-border"
                 placeholder={`Weight in ${weightUnit}`}
+                accessibilityLabel={`Weight in ${weightUnit === "lb" ? "pounds" : "kilograms"}`}
                 placeholderTextColor="#64748b"
                 keyboardType="numeric"
                 value={weightValue}
@@ -296,6 +294,8 @@ export default function OnboardingScreen() {
               <TouchableOpacity
                 onPress={() => setIsDatePickerVisible(true)}
                 activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={birthdate ? `Date of birth, ${birthdate}. Change` : "Select date of birth"}
                 className="bg-card p-4 rounded-xl border border-border flex-row justify-between items-center"
               >
                 <Text className={birthdate ? "text-foreground text-base" : "text-muted-foreground text-base"}>
@@ -315,8 +315,19 @@ export default function OnboardingScreen() {
           </View>
         )}
 
+        {error && (
+          <View
+            className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3 mt-8"
+            accessibilityRole="alert"
+            accessibilityLiveRegion="polite"
+          >
+            {error.title && <Text className="text-destructive text-sm font-semibold mb-0.5">{error.title}</Text>}
+            <Text className="text-destructive text-sm">{error.message}</Text>
+          </View>
+        )}
+
         <TouchableOpacity
-          className={`bg-primary p-4 rounded-full mt-10 items-center ${isLoading ? "opacity-50" : ""}`}
+          className={`bg-primary p-4 rounded-full ${error ? "mt-4" : "mt-10"} items-center ${isLoading ? "opacity-50" : ""}`}
           onPress={handleNextStep}
           disabled={isLoading}
         >
@@ -328,7 +339,7 @@ export default function OnboardingScreen() {
         </TouchableOpacity>
 
         {step === 2 && !isLoading && (
-          <TouchableOpacity className="p-4 mt-2 items-center" onPress={() => setStep(1)}>
+          <TouchableOpacity className="p-4 mt-2 items-center" onPress={() => { setError(null); setStep(1); }}>
             <Text className="text-muted-foreground font-medium">Back</Text>
           </TouchableOpacity>
         )}

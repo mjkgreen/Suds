@@ -39,6 +39,14 @@ if (Platform.OS !== 'web') {
 let bootstrapped = false;
 let profileUserId: string | null = null;
 
+// Keep the cached profile in step with every change, not just fresh fetches.
+// Onboarding and the edit screen update the store directly; without this the
+// next launch read a cached profile with onboarded: false and sent the user
+// back through onboarding (dropping the link they opened) until the refetch.
+useAuthStore.subscribe((state, prev) => {
+  if (state.profile && state.profile !== prev.profile) void saveCachedProfile(state.profile);
+});
+
 async function fetchProfile(userId: string) {
   const { setProfile, setProfileError, setLoading } = useAuthStore.getState();
   try {
@@ -66,9 +74,8 @@ async function fetchProfile(userId: string) {
       ...((metricsRes.data as any) ?? {}),
       displayed_badges: (badgesRes.data as any)?.badge_ids ?? [],
     } as Profile;
-    setProfile(profile);
+    setProfile(profile); // also caches it (see the subscription above)
     setProfileError(false);
-    saveCachedProfile(profile);
   } catch (err) {
     console.error('fetchProfile failed:', err);
     // Keep showing the cached profile if we have one; only surface an error

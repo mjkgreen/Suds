@@ -62,6 +62,11 @@ export function Button({
 
   return (
     <Pressable
+      // Announced as a button with its label even while the spinner replaces the text.
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      aria-disabled={!!isDisabled}
+      aria-busy={loading}
       {...props}
       disabled={isDisabled}
       className={`flex-row items-center justify-center ${variantStyles[variant]} ${sizeStyles[size]} ${isDisabled ? "opacity-50" : ""} ${isDark ? "dark" : ""}`}
