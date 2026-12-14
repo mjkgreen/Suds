@@ -19,7 +19,11 @@ step() { echo "== $*"; }
 install() {
   if ! ls /usr/share/postgresql/*/extension/postgis.control >/dev/null 2>&1; then
     step "installing PostGIS"
-    (apt-get install -y -qq postgresql-16-postgis-3 || (apt-get update -qq && apt-get install -y -qq postgresql-16-postgis-3)) >"$LOGDIR/apt.log" 2>&1
+    # Install the server alongside PostGIS so apt upgrades it to the build PostGIS
+    # was compiled against (a newer PostGIS on an older server fails to load with
+    # "undefined symbol" and every migration after it breaks).
+    local pkgs="postgresql-16 postgresql-client-16 postgresql-16-postgis-3"
+    (apt-get install -y -qq $pkgs || (apt-get update -qq && apt-get install -y -qq $pkgs)) >"$LOGDIR/apt.log" 2>&1
   fi
   if [ ! -x "$TOOLS/postgrest" ]; then
     step "installing PostgREST $PGRST_VERSION"

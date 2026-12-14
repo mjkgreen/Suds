@@ -75,13 +75,14 @@ def cmd_use(slot, ids):
     picks = json.load(open(PICKS)) if os.path.exists(PICKS) else {}
     credits_p = os.path.join(OUT, 'credits.json')
     credits = json.load(open(credits_p)) if os.path.exists(credits_p) else {}
-    used = set()
+    # Unsplash ids can contain '-', so match the URL's tail rather than splitting on it.
+    used = []
     if os.path.exists(HISTORY):
         for r in json.load(open(HISTORY)):
-            used.update(u.rstrip('/').split('-')[-1] if 'unsplash.com/photos/' in u else u for u in r.get('photos', []))
+            used.extend(u.rstrip('/') for u in r.get('photos', []))
     items = []
     for pid in ids:
-        if pid in used:
+        if any(u == pid or u.endswith('/' + pid) or u.endswith('-' + pid) for u in used):
             sys.exit(f'{pid} was used in an earlier post; pick another photo')
         src = os.path.join(CAND, slot, pid)
         meta = json.load(open(src + '.json'))
