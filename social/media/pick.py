@@ -2,7 +2,8 @@
 """Pick fresh photos for one post, matched to what its footage shows.
 
   pick.py slots <subject>                     the photo slots this subject's footage shows
-  pick.py fetch <slot> "<query>" [n=6]        download candidates + a contact sheet to look at
+  pick.py fetch <slot> "<query>" [n] [--more] download n (default 6) fresh candidates + a contact sheet;
+                                              --more skips the ones already shown for this slot
   pick.py use <slot> <photo id> [<id> ...]    use these candidates for the slot (in order)
   pick.py clear                               forget this run's picks (back to library defaults)
 
@@ -11,7 +12,9 @@ social/out/media/picks.json the next time the database is rebuilt, which
 make_post.sh does. Unsplash needs the environment's network secret for
 api.unsplash.com. If fetching fails, skip it: the library defaults are used.
 
-Photos used in earlier posts (history.json's "photos") are refused.
+Photos used in earlier posts (history.json's "photos") are skipped by fetch,
+which pages further into the results to make up the number, and refused by use.
+If nothing on the sheet fits, run fetch again with --more for the next batch.
 
 Pick only photos that match the slot's drink and setting, with no clearly
 visible faces, no readable brand logos, and nothing that looks like underage drinking.
@@ -29,6 +32,18 @@ sys.path.insert(0, os.path.join(HERE, '..', 'backend'))
 import scenario as _scenario
 SLOTS = {s['slot']: s for s in _scenario.load()['slots']}   # this run's scenario (backend/scenario.py)
 HISTORY = os.path.join(OUT, '..', 'history.json')
+
+
+def used_before():
+    """Photo URLs from earlier posts. Unsplash ids can contain '-', so callers
+    match the URL's tail with was_used() rather than splitting on '-'."""
+    if not os.path.exists(HISTORY):
+        return []
+    return [u.rstrip('/') for r in json.load(open(HISTORY)) for u in r.get('photos', [])]
+
+
+def was_used(pid, used):
+    return any(u == pid or u.endswith('/' + pid) or u.endswith('-' + pid) for u in used)
 
 
 def get(url):
@@ -49,12 +64,25 @@ def cmd_slots(subject):
     print(json.dumps([{k: s[k] for k in ('slot', 'shows', 'query', 'count')} for s in rows], indent=1))
 
 
-def cmd_fetch(slot, query, n=6):
+def cmd_fetch(slot, query, n=6, more=False):
     if slot not in SLOTS:
         sys.exit(f'unknown slot {slot}')
     d = os.path.join(CAND, slot); os.makedirs(d, exist_ok=True)
-    q = urllib.parse.urlencode({'query': query, 'per_page': n, 'orientation': 'portrait', 'content_filter': 'high'})
-    res = json.loads(get(f'https://api.unsplash.com/search/photos?{q}'))['results']
+    used = used_before()
+    seen = {f[:-5] for f in os.listdir(d) if f.endswith('.json')} if more else set()
+    res, skipped, page = [], 0, 1
+    while len(res) < n and page <= 5:   # page past used/seen photos to make up n fresh ones
+        q = urllib.parse.urlencode({'query': query, 'per_page': 30, 'page': page,
+                                    'orientation': 'portrait', 'content_filter': 'high'})
+        batch = json.loads(get(f'https://api.unsplash.com/search/photos?{q}'))['results']
+        for r in batch:
+            if was_used(r['id'], used) or r['id'] in seen or any(x['id'] == r['id'] for x in res):
+                skipped += 1
+            elif len(res) < n:
+                res.append(r)
+        if len(batch) < 30:
+            break
+        page += 1
     sheet = Image.new('RGB', (len(res) * 250 or 250, 370), 'white'); dr = ImageDraw.Draw(sheet)
     for i, r in enumerate(res):
         meta = {'id': r['id'], 'query': query, 'description': r.get('alt_description'),
@@ -67,7 +95,8 @@ def cmd_fetch(slot, query, n=6):
         fit45(p)
         im = Image.open(p); im.thumbnail((240, 300)); sheet.paste(im, (i * 250, 0)); dr.text((i * 250 + 4, 310), r['id'], fill='black')
     sp = os.path.join(d, 'sheet.jpg'); sheet.save(sp)
-    print(json.dumps({'slot': slot, 'candidates': [r['id'] for r in res], 'sheet': os.path.abspath(sp)}))
+    print(json.dumps({'slot': slot, 'candidates': [r['id'] for r in res], 'skipped_used_or_seen': skipped,
+                      'sheet': os.path.abspath(sp)}))
 
 
 def cmd_use(slot, ids):
@@ -75,15 +104,17 @@ def cmd_use(slot, ids):
     picks = json.load(open(PICKS)) if os.path.exists(PICKS) else {}
     credits_p = os.path.join(OUT, 'credits.json')
     credits = json.load(open(credits_p)) if os.path.exists(credits_p) else {}
-    # Unsplash ids can contain '-', so match the URL's tail rather than splitting on it.
-    used = []
-    if os.path.exists(HISTORY):
-        for r in json.load(open(HISTORY)):
-            used.extend(u.rstrip('/') for u in r.get('photos', []))
+    used = used_before()
+    for pid in ids:
+        if was_used(pid, used):
+            sys.exit(f'{pid} was used in an earlier post; pick another photo')
+        if not os.path.exists(os.path.join(CAND, slot, pid + '.json')):
+            sys.exit(f'{pid} is not a fetched candidate for {slot}; fetch it first')
+    # Re-picking a slot replaces its earlier picks, credits included.
+    for name in [k for k in credits if k.startswith(slot + '-')]:
+        credits.pop(name)
     items = []
     for pid in ids:
-        if any(u == pid or u.endswith('/' + pid) or u.endswith('-' + pid) for u in used):
-            sys.exit(f'{pid} was used in an earlier post; pick another photo')
         src = os.path.join(CAND, slot, pid)
         meta = json.load(open(src + '.json'))
         try:
@@ -118,7 +149,9 @@ if __name__ == '__main__':
     if not a:
         print(__doc__); sys.exit(2)
     if a[0] == 'slots': cmd_slots(a[1])
-    elif a[0] == 'fetch': cmd_fetch(a[1], a[2], int(a[3]) if len(a) > 3 else 6)
+    elif a[0] == 'fetch':
+        rest = [x for x in a[3:] if x != '--more']
+        cmd_fetch(a[1], a[2], int(rest[0]) if rest else 6, more='--more' in a[3:])
     elif a[0] == 'use': cmd_use(a[1], a[2:])
     elif a[0] == 'clear': shutil.rmtree(OUT, ignore_errors=True); print('cleared')
     else: print(__doc__); sys.exit(2)
