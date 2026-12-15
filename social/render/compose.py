@@ -234,15 +234,22 @@ def encode(frames_dir, wav, out, max_mb, duration):
         if os.path.getsize(out) <= max_mb * 1e6:
             return f'crf {crf}'
     # two-pass to a bitrate that fits, audio budget taken out
+    # x264 can overshoot the target bitrate on busy footage, so check the size
+    # and retry a little lower (scaled by the overshoot) until it fits.
     kbps = int(max_mb * 8e3 / duration * 0.97) - audio_k
-    tmp = tempfile.mkdtemp()
     src = ['ffmpeg', '-y', '-loglevel', 'error', '-framerate', str(FPS), '-i', os.path.join(frames_dir, '%05d.jpg')]
-    venc = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-preset', 'slow',
-            '-b:v', f'{kbps}k', '-passlogfile', os.path.join(tmp, 'p')]
-    subprocess.run(src + venc + ['-pass', '1', '-an', '-f', 'mp4', os.devnull], check=True)
-    subprocess.run(src + ['-i', wav, '-map', '0:v', '-map', '1:a'] + venc +
-                   ['-af', 'lowpass=f=11000', '-c:a', 'aac', '-b:a', f'{audio_k}k', '-shortest', '-movflags', '+faststart', '-pass', '2', out], check=True)
-    shutil.rmtree(tmp, ignore_errors=True)
+    for _ in range(4):
+        tmp = tempfile.mkdtemp()
+        venc = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-preset', 'slow',
+                '-b:v', f'{kbps}k', '-passlogfile', os.path.join(tmp, 'p')]
+        subprocess.run(src + venc + ['-pass', '1', '-an', '-f', 'mp4', os.devnull], check=True)
+        subprocess.run(src + ['-i', wav, '-map', '0:v', '-map', '1:a'] + venc +
+                       ['-af', 'lowpass=f=11000', '-c:a', 'aac', '-b:a', f'{audio_k}k', '-shortest', '-movflags', '+faststart', '-pass', '2', out], check=True)
+        shutil.rmtree(tmp, ignore_errors=True)
+        size = os.path.getsize(out)
+        if size <= max_mb * 1e6:
+            break
+        kbps = int(kbps * (max_mb * 1e6 / size) * 0.97)
     return f'two-pass {kbps}k'
 
 

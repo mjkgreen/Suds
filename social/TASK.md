@@ -75,12 +75,15 @@ repository checkout (`mjkgreen/Suds`, branch `main`). Everything you need is in
    For each slot:
    - `python3 social/media/pick.py fetch <slot> "<query>"`. Tune the query to the slot's
      drink and to today's angle (e.g. "espresso martini bar night"). If it returns no
-     candidates, try a broader query (e.g. just the drink's name).
+     candidates, try a broader query (e.g. just the drink's name). Photos used in
+     earlier posts are left out automatically. If nothing on the sheet fits, add
+     `--more` to the same command for the next batch (up to a couple of times).
    - Open the printed contact `sheet` and choose photos that match the drink and setting,
      with **no clearly visible faces, no readable brand logos or labels, and nobody who
      looks under 21**. Hands, crowds from behind or far away, and silhouettes are good:
      they show the social side.
    - `python3 social/media/pick.py use <slot> <id> [<id> ...]` with `count` ids, best first.
+     Running `use` again for a slot replaces its earlier picks.
    If Unsplash fails or nothing suitable turns up, skip that slot. Its library photo
    is used instead. Picks apply when the post is rendered in step 6.
 
