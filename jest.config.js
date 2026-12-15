@@ -35,9 +35,11 @@ module.exports = {
         '^expo-modules-core/(.*)$': `${expoModulesCore}/$1`,
       },
       setupFiles: ['<rootDir>/jest.setup.components.js'],
-      // The first render in a file compiles React Native, which on a cold
-      // cache (CI) can pass Jest's 5 s default and fail a passing test.
-      testTimeout: 20000,
     },
   ],
+  // The first render in a component test file compiles React Native, which on
+  // a cold cache (CI) can pass Jest's 5 s default and fail a passing test.
+  // Jest 29 only reads testTimeout here at the top level; inside a project
+  // entry it is ignored ("Unknown option").
+  testTimeout: 20000,
 };
