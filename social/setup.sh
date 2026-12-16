@@ -16,14 +16,32 @@ PGRST_VERSION=v12.2.3
 PGRST_SHA256=9f71269e61ac3a940281e93ff415760f5957e430e475ba4c3889f3ede7d5527c
 step() { echo "== $*"; }
 
+# True when PostGIS is installed AND its library loads into the installed server.
+# A PostGIS built against a newer minor server (e.g. 16.16) fails on an older one
+# (16.15) with "undefined symbol", so checking for postgis.control alone isn't enough.
+postgis_loads() {
+  ls /usr/share/postgresql/*/extension/postgis.control >/dev/null 2>&1 || return 1
+  local pgbin; pgbin=$(ls -d /usr/lib/postgresql/*/bin | sort -V | tail -1)
+  local d; d=$(mktemp -d); chown postgres "$d"
+  local ok=1
+  if su postgres -c "$pgbin/initdb -D $d/data -A trust -U postgres" >/dev/null 2>&1 \
+     && su postgres -c "$pgbin/pg_ctl -D $d/data -o '-p 54399 -k $d -c listen_addresses=' -l $d/log -w start" >/dev/null 2>&1; then
+    psql -h "$d" -p 54399 -U postgres -qAt -c "CREATE EXTENSION postgis" >/dev/null 2>&1 && ok=0
+    su postgres -c "$pgbin/pg_ctl -D $d/data -m immediate stop" >/dev/null 2>&1 || true
+  fi
+  rm -rf "$d"; return $ok
+}
+
 install() {
-  if ! ls /usr/share/postgresql/*/extension/postgis.control >/dev/null 2>&1; then
-    step "installing PostGIS"
+  if ! postgis_loads; then
+    step "installing PostGIS (and the server build it needs)"
     # Install the server alongside PostGIS so apt upgrades it to the build PostGIS
     # was compiled against (a newer PostGIS on an older server fails to load with
-    # "undefined symbol" and every migration after it breaks).
+    # "undefined symbol" and every migration after it breaks). Refresh the package
+    # lists first so the server candidate isn't older than the PostGIS build.
     local pkgs="postgresql-16 postgresql-client-16 postgresql-16-postgis-3"
-    (apt-get install -y -qq $pkgs || (apt-get update -qq && apt-get install -y -qq $pkgs)) >"$LOGDIR/apt.log" 2>&1
+    (apt-get update -qq && apt-get install -y -qq $pkgs) >"$LOGDIR/apt.log" 2>&1
+    postgis_loads || { echo "PostGIS still fails to load; see $LOGDIR/apt.log" >&2; exit 1; }
   fi
   if [ ! -x "$TOOLS/postgrest" ]; then
     step "installing PostgREST $PGRST_VERSION"
