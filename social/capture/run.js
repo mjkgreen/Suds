@@ -27,8 +27,13 @@ const STILL_VIEWPORT = { width: 540, height: 61 + 587 };
     rec, page, copy, scenario: SCENARIO,
     person: (i) => SCENARIO.people[i],
     caption: (i, extra = {}) => (copy.captions[i] ? { text: copy.captions[i], style: 'caption', ...extra } : null),
-    // the copy of `text` that is actually on screen; throws if it isn't
-    on: async (text, opts) => { const el = await rec.onTop(text, opts); if (!el) throw new Error(`"${text}" not on screen`); return el; },
+    // the copy of `text` that is actually on screen, scrolling the current screen
+    // to it if it's below the fold; throws if it isn't on the current screen at all
+    on: async (text, opts) => {
+      const el = await rec.reveal(text, opts);
+      if (!el) throw new Error(`"${text}" not on screen (and not found by scrolling the current screen)`);
+      return el;
+    },
     // ready when any copy of `text` is visible: screens behind the current one are hidden,
     // and it may be below the fold (unlike `on`, which needs it on screen to tap it)
     waitFor: async (text, ms = 60000) => {
