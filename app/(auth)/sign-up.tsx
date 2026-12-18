@@ -17,6 +17,7 @@ import { Button } from '@/components/common/Button';
 import { useAuth } from '@/hooks/useAuth';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { PendingInviteBanner } from '@/components/invite/PendingInviteBanner';
+import { CheckboxRow } from '@/components/common/CheckboxRow';
 
 export default function SignUpScreen() {
   const { signUpWithEmail, signInWithApple, signInWithGoogle } = useAuth();
@@ -119,6 +120,7 @@ export default function SignUpScreen() {
                 <TextInput
                   className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="you@example.com"
+                  accessibilityLabel="Email"
                   placeholderTextColor="#9ca3af"
                   value={email}
                   onChangeText={setEmail}
@@ -133,6 +135,7 @@ export default function SignUpScreen() {
                 <TextInput
                   className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="craft_beer_fan"
+                  accessibilityLabel="Username"
                   placeholderTextColor="#9ca3af"
                   value={username}
                   onChangeText={(t) => setUsername(t.toLowerCase())}
@@ -149,6 +152,7 @@ export default function SignUpScreen() {
                 <TextInput
                   className="bg-card border border-border rounded-xl px-4 py-3 text-base text-foreground"
                   placeholder="••••••••"
+                  accessibilityLabel="Password"
                   placeholderTextColor="#9ca3af"
                   value={password}
                   onChangeText={setPassword}
@@ -159,26 +163,22 @@ export default function SignUpScreen() {
               </View>
 
               {/* Legal age confirmation */}
-              <Pressable
-                onPress={() => setLegalAgeConfirmed(v => !v)}
-                className="flex-row items-start gap-3 py-1"
+              <CheckboxRow
+                checked={legalAgeConfirmed}
+                onToggle={() => setLegalAgeConfirmed(v => !v)}
+                accessibilityLabel="I confirm that I am of legal drinking age in my jurisdiction"
               >
-                <View className={`w-5 h-5 rounded border-2 mt-0.5 items-center justify-center flex-shrink-0 ${legalAgeConfirmed ? 'bg-amber-500 border-amber-500' : 'border-border bg-card'}`}>
-                  {legalAgeConfirmed && <Ionicons name="checkmark" size={13} color="#fff" />}
-                </View>
                 <Text className="text-muted-foreground text-sm flex-1">
                   I confirm that I am of legal drinking age in my jurisdiction
                 </Text>
-              </Pressable>
+              </CheckboxRow>
 
               {/* TOS + Privacy Policy */}
-              <Pressable
-                onPress={() => setTosConfirmed(v => !v)}
-                className="flex-row items-start gap-3 py-1"
+              <CheckboxRow
+                checked={tosConfirmed}
+                onToggle={() => setTosConfirmed(v => !v)}
+                accessibilityLabel="I have read and agree to the Terms of Service and Privacy Policy"
               >
-                <View className={`w-5 h-5 rounded border-2 mt-0.5 items-center justify-center flex-shrink-0 ${tosConfirmed ? 'bg-amber-500 border-amber-500' : 'border-border bg-card'}`}>
-                  {tosConfirmed && <Ionicons name="checkmark" size={13} color="#fff" />}
-                </View>
                 <Text className="text-muted-foreground text-sm flex-1">
                   {'I have read and agree to the '}
                   <Link href="/terms" asChild>
@@ -189,7 +189,7 @@ export default function SignUpScreen() {
                     <Text className="text-primary font-semibold">Privacy Policy</Text>
                   </Link>
                 </Text>
-              </Pressable>
+              </CheckboxRow>
 
               {error && (
                 <View className="bg-destructive/10 border border-destructive/20 rounded-xl px-4 py-3">

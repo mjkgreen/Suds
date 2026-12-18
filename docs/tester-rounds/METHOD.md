@@ -1,0 +1,141 @@
+# Simulated tester rounds — method
+
+A repeatable way to put Suds in front of a few simulated testers, score the
+experience, fix the worst problems, and ship one PR per round. Written while
+running rounds 1 and 2 so it can be turned into a skill.
+
+## 0. What a round produces
+
+- `docs/tester-rounds/round-N.md` — personas, per-flow notes, scores, the
+  ranked issue list, what was fixed, what was deferred.
+- Screenshots go in the scratchpad, not the repo (they're large and churn).
+- One branch + one PR per round, containing the report and the fixes.
+
+## 1. Bring the app up for real (not mocks)
+
+Testers must hit a real backend or the auth/feed/follow flows can't be judged.
+
+1. **Docker**: the cloud container has `dockerd` but it isn't running.
+   Start it in the background: `dockerd > $SCRATCH/dockerd.log 2>&1 &`.
+2. **Supabase CLI**: `npm i supabase` into a scratch dir (don't add it to the
+   app's package.json).
+3. **Scratch Supabase project** (keeps `config.toml`/`.temp` out of the repo):
+   - `supabase init --force` in `$SCRATCH/sbproj`.
+   - Copy `supabase/migrations/[0-9]*.sql` in, renamed to
+     `2025<10-digit counter>_<name>.sql`. The repo has duplicate prefixes
+     (`019_`, `021_`, `031_`) that collide as migration versions, and
+     `combined.sql` must be skipped.
+   - Mirror production auth: email confirmations **on** (the sign-up screen
+     says "Check your email"), so testers go through Mailpit.
+4. **Image registry**: `public.ecr.aws` answers "Data limit exceeded" for
+   anonymous pulls. Set `SUPABASE_INTERNAL_IMAGE_REGISTRY=docker.io`.
+5. Start a slim stack:
+   `supabase start -x studio,edge-runtime,logflare,vector,imgproxy,supavisor,postgres-meta`
+   (keep auth, rest, realtime, storage, mailpit, kong, db).
+6. **App**: write `.env` (gitignored) with `EXPO_PUBLIC_SUPABASE_URL`,
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY` (the JWT-style `ANON_KEY` from
+   `supabase status -o json`) and `EXPO_PUBLIC_AUTH_URL=http://localhost:8081`.
+7. **Test the production build, not the dev server.** The dev server's
+   red error toasts (e.g. the welcome-email edge function that isn't running
+   locally) cover buttons and aren't what users see. Build what Vercel builds:
+   `npx expo export -p web --output-dir $SCRATCH/dist && node scripts/web-postbuild.js $SCRATCH/dist`,
+   then serve it with `node scripts/tester-rounds/serve.js $SCRATCH/dist 8081`
+   (it resolves clean URLs and `[id]` routes the way Vercel does). Rebuild
+   (about 1 minute) after each fix.
+
+Limitation to state in every report: this tests the **web build** in
+Chromium. Native-only paths (camera-first logging, Apple sign-in, push,
+maps, haptics) are out of reach in the container; testers are told so and
+flows that branch on `Platform.OS` are noted.
+
+## 2. Personas
+
+Pick 3–4 testers whose backgrounds pull on different parts of the app. Each
+gets: name, age, background, device/viewport, tech comfort, what they want
+from the app, and a "tell" (the habit that makes them find different bugs).
+
+Keep a stable core across rounds (so scores are comparable) and swap in one
+new persona per round to find fresh problems.
+
+## 3. Script per tester
+
+Drive every tester with Playwright (`require('playwright')`, Chromium is
+preinstalled), one browser context each so sessions don't leak:
+
+1. **Sign up** — land on `/`, find sign-up, fill the form *the way that
+   persona would* (typos, capital letters in username, short password first),
+   confirm via Mailpit (`http://127.0.0.1:54324`), finish onboarding.
+2. **Log a drink** — first drink, plus one persona-specific variant (quantity
+   > 1, a note, a rating, a night out).
+3. **Social feed** — see own drink, see friends' drinks, like + comment.
+4. **Friends** — search for another tester, follow, check the feed updates,
+   view their profile.
+
+At each step capture: screenshot, console errors, failed network requests,
+and a short in-character note ("I tapped X expecting Y, got Z"). Testers
+run in sequence so later ones have someone to follow.
+
+The harness lives in `scripts/tester-rounds/`:
+
+| File | What it is |
+|---|---|
+| `harness.js` | Per-tester browser context; `step()` records screenshot, visible text, console errors, failed requests, result. Mailpit lookup. Helpers for RN-web (`h.icon` finds icon-only buttons by Ionicons glyph, `h.hittable` checks a finger could actually hit an element). |
+| `flows.js` | `signUp`, `onboard`, `logDrink`, `findAndFollow`, `feed`: shared steps that take persona quirks. |
+| `personas.js` | The testers, with per-round unique emails (`STAMP` env). |
+| `round.js` | The per-persona scripts; `node round.js <n> <outDir> [ids…]`. |
+| `summarize.js` | One line per step from a `log.json`. |
+| `verify-roundN.js` | Targeted re-checks of that round's fixes. |
+
+Lessons from running it:
+
+- **Fail fast (6s default timeout).** A person gives up on a control in
+  seconds; 30s timeouts made a blocked tester take 15 minutes.
+- **Script recoveries the way a person would**, and record them as
+  `WORKAROUND:` results. If the nav's Search can't be hit, try "Find
+  Friends". A workaround is a finding; a step that only fails tells you less.
+- **Separate harness errors from app errors before writing notes.** The first
+  runs failed on wrong selectors (e.g. rating options read "8 / 10").
+  Check each failed step's screenshot before calling it a bug.
+- **Reproduce anything odd in isolation** (a small probe script) before it goes
+  in the report. The `/log` → feed redirect only happened on the first reload
+  after onboarding. A probe found it, and the code explained why.
+- **Check what the browser actually exposes**, not what the props say:
+  `page.locator('body').ariaSnapshot()` and `aria-checked` on the focused
+  element. react-native-web 0.21 drops `accessibilityState`; use `aria-*`.
+- `Alert.alert` is a no-op on react-native-web. Any validation that uses it is
+  silent on web, so grep for it when web testers report "nothing happened".
+
+Personas are *simulated*: the script performs the steps, then the notes are
+written by reading the screenshots and DOM in character. Be honest about what
+a real person would notice; don't invent problems the screenshots don't show,
+and verify every reported problem against the code before calling it a bug.
+
+## 4. Scoring
+
+Each tester scores 1–10 overall plus per flow (sign-up, log, feed, friends):
+
+| Score | Meaning |
+|---|---|
+| 9–10 | Would recommend; no friction |
+| 7–8 | Fine; small annoyances |
+| 5–6 | Got through, but confused or slowed down |
+| 3–4 | Needed a workaround or nearly gave up |
+| 1–2 | Blocked |
+
+Round score = mean of overall scores. Report it next to the previous round's.
+
+## 5. Triage
+
+List every issue once, merged across testers, with: who hit it, flow,
+severity (blocker / confusing / polish), evidence (screenshot + code ref).
+Rank by severity, then by number of testers who hit it. Fix the top issues
+that fit in a round (aim for 3–6); defer the rest explicitly in the report.
+
+## 6. Fix, verify, ship
+
+- Fix in the app code; add/adjust jest tests where the logic is testable.
+- `npm run typecheck && npm test` must pass.
+- Re-run the affected tester steps to confirm each fix in the browser.
+- Branch per round from the previous round's branch (stacked PRs) so round 2
+  is tested on round 1's fixes. Commit the report + fixes; open the PR with
+  the score table, ranked issues, fixes, and deferred items.

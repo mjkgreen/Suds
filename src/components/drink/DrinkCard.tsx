@@ -186,7 +186,13 @@ export const DrinkCard = React.memo(function DrinkCard({ item, currentUserId, on
       {/* Social bar */}
       <View className="flex-row justify-evenly items-center gap-4 mt-3 pt-2 border-t border-border/50">
         <View className="flex-row items-center gap-1">
-          <Pressable onPress={handleLike} className="flex-row items-center gap-1" hitSlop={8}>
+          <Pressable
+            onPress={handleLike}
+            className="flex-row items-center gap-1"
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={userLiked ? "Unlike" : "Like"}
+          >
             <Ionicons name={userLiked ? "heart" : "heart-outline"} size={30} color={userLiked ? "#ef4444" : "gray"} />
           </Pressable>
           {likeCount > 0 && likers && likers.length > 0 && (
@@ -206,6 +212,8 @@ export const DrinkCard = React.memo(function DrinkCard({ item, currentUserId, on
           }}
           className="flex-row items-center gap-1"
           hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={(item.comment_count ?? 0) > 0 ? `Comments, ${item.comment_count}` : "Comment"}
         >
           <Ionicons name="chatbubble-outline" size={30} color="gray" />
           {(item.comment_count ?? 0) > 0 && <Text className="text-muted-foreground text-xs">{item.comment_count}</Text>}
@@ -216,6 +224,7 @@ export const DrinkCard = React.memo(function DrinkCard({ item, currentUserId, on
             shareLink(`/drink/${item.id}`, `Check out ${getDisplayName(item.profile)}'s ${item.drink_name || drinkInfo.label} on Suds`);
           }}
           hitSlop={8}
+          accessibilityRole="button"
           accessibilityLabel="Share"
         >
           <Ionicons name="paper-plane-outline" size={28} color="gray" />
