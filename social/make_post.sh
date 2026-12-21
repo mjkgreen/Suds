@@ -17,9 +17,20 @@ TYPE=$1 SUBJECT=$2 COPY=$3 OUT=$4 MUSIC=${5:-random}
 [ -f "$ROOT/social/capture/subjects/$SUBJECT.js" ] || { echo "unknown subject $SUBJECT" >&2; exit 2; }
 mkdir -p "$OUT"
 curl -fs -o /dev/null http://localhost:8081 && curl -fs -o /dev/null http://127.0.0.1:3000/ || "$ROOT/social/setup.sh"
-"$ROOT/social/backend/setup-db.sh" >/dev/null
 CAP=$(mktemp -d)
-node "$ROOT/social/capture/run.js" "$SUBJECT" "$TYPE" "$CAP" "$COPY"
+# Capture, with one retry from a fresh database for timing hiccups. A failure that
+# repeats is real (the app changed under the subject's script): exit 3 so the
+# caller knows to try another subject rather than re-render this one.
+for attempt in 1 2; do
+  "$ROOT/social/backend/setup-db.sh" >/dev/null
+  rm -rf "$CAP"; mkdir -p "$CAP"
+  if timeout 600 node "$ROOT/social/capture/run.js" "$SUBJECT" "$TYPE" "$CAP" "$COPY"; then break; fi
+  if [ $attempt = 2 ]; then
+    echo "CAPTURE FAILED twice for $TYPE/$SUBJECT: the app no longer matches social/capture/subjects/$SUBJECT.js" >&2
+    rm -rf "$CAP"; exit 3
+  fi
+  echo "capture failed; retrying once from a fresh database" >&2
+done
 if [ "$TYPE" = reel ]; then
   python3 "$ROOT/social/render/compose.py" "$CAP" "$OUT/reel.mp4" --max-mb 2.8 --music "$MUSIC"
   python3 "$ROOT/social/render/sheet.py" "$OUT/reel.mp4" "$OUT/review.jpg" 12

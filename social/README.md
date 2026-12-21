@@ -33,7 +33,16 @@ runs it 4 days a week by following [`TASK.md`](TASK.md).
 4. `planner.py` decides what's due and refuses repeats. Its `check` must say
    `OK` before anything is uploaded.
 
-`make_post.sh <type> <subject> <copy.json> <outDir>` runs steps 1–3 in one go.
+`make_post.sh <type> <subject> <copy.json> <outDir>` runs steps 1–3 in one go. It
+retries a failed capture once from a fresh database; a second failure exits 3, and
+the task then falls back to another subject (TASK.md step 6).
+
+`smoke.sh [subject ...]` captures every subject, reel and still, and names the
+ones the app has broken (about 6 minutes). Run it after changing app screens; the
+"Social captures" workflow runs it on pull requests that touch the app.
+Capture scripts find things by their on-screen text (`on('Location (optional)')`);
+`on` scrolls the current screen to text that's below the fold, so a field moving
+down the page doesn't break a capture, but renaming it does.
 
 ## Subjects
 

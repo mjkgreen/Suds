@@ -1,0 +1,49 @@
+name: Social captures
+
+# The daily social post drives the real app with scripted captures
+# (social/capture/subjects). An app change that moves or renames what a script
+# looks for breaks that day's post, so check every capture on pull requests that
+# could do that. Informational for now (continue-on-error) until it has a
+# track record on GitHub's runners.
+on:
+  pull_request:
+    paths:
+      - "app/**"
+      - "src/**"
+      - "social/**"
+      - "supabase/migrations/**"
+      - "package-lock.json"
+  workflow_dispatch:
+
+concurrency:
+  group: social-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  captures:
+    name: Social captures (smoke)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # The stack's scripts run as root (they manage a throwaway Postgres cluster),
+      # as they do in the scheduled task's container.
+      - name: System packages
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-16 postgresql-client-16 postgresql-16-postgis-3 ffmpeg python3-pil python3-numpy
+      - name: Install the stack's tools and npm dependencies
+        run: sudo -E env "PATH=$PATH" social/setup.sh --install-only
+      - name: Playwright and Chromium
+        run: |
+          sudo -E env "PATH=$PATH" npm i --no-save --no-audit --no-fund playwright@1.63.0
+          sudo -E env "PATH=$PATH" npx playwright install --with-deps chromium
+      - name: Capture every subject
+        run: sudo -E env "PATH=$PATH" SMOKE_OUT=/tmp/suds-smoke social/smoke.sh
+      - name: Logs
+        if: failure()
+        run: sudo tail -n 40 /tmp/suds-stack/*.log /tmp/suds-smoke/*.log || true

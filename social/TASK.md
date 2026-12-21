@@ -23,13 +23,17 @@ repository checkout (`mjkgreen/Suds`, branch `main`). Everything you need is in
 - **Tone:** fun and social, never pushing heavy drinking. No "get wasted", no
   drinking games, nothing aimed at under-21s. Never suggest the BAC estimate
   means someone is safe to drive.
-- Don't commit, push or open pull requests. If something is broken, stop and
-  report it. Don't upload a bad post.
+- Don't commit, push or open pull requests. Don't upload a bad post. When something
+  breaks, use the fallback the step gives (step 6 can switch subjects) and stop only
+  where a step says to. Whatever happened, the report names everything that broke,
+  so it can be fixed before tomorrow's run.
 
 ## Steps
 
 1. **Start the stack.** `cd` into the repo and run `social/setup.sh`. It must end
-   with `stack ready`. If it fails, stop and report the last lines of its output.
+   with `stack ready`. If it fails, run it once more (package mirrors and first
+   bundles have transient failures). If it fails again, stop and report the last
+   lines of its output.
 
 2. **Collect the history.** In Drive, search
    `'1TmMBt8ficDoLdEGHsZZ8VxAP0FU0g421' in ancestors and title = 'post.json'`
@@ -110,6 +114,18 @@ repository checkout (`mjkgreen/Suds`, branch `main`). Everything you need is in
    For a reel, replace `post.json`'s `music` with the whole of `social/out/post/reel.music.json`
    (style, key, tempo, progression: a fresh track every render).
    The output is `reel.mp4` (1080×1920, ≤ 2.8 MB) or `still.jpg` (1080×1350), plus `review.jpg`.
+   It already retries the capture once by itself, so don't re-run it for the same subject.
+
+   **If it exits 3** (`CAPTURE FAILED twice`), the app has changed under that subject's
+   script. Don't debug or edit it. Note the subject and the error line for the report,
+   then fall back to the **next subject** in the same `plan` entry's `subjects` (on an
+   event day, the next one that is also in the event's `subjects`, if any is left). Keep
+   the type, the scenario and the music style. For the new subject, redo step 4 (new
+   words), step 4b (its photo slots differ) and step 5 (update `subject`, `hook`; check
+   again), then render again. Try at most 3 subjects in all. If none renders, stop and
+   report each subject's error.
+   Any other non-zero exit (encoding, size, the stack) is not a subject problem: stop
+   and report its last lines.
 
 7. **Look at it before uploading.** Open `social/out/post/review.jpg` (and
    `audio.png` for a reel) and check:
@@ -141,3 +157,8 @@ repository checkout (`mjkgreen/Suds`, branch `main`). Everything you need is in
 
 9. **Report** in a few lines: the type and subject, the hook, the caption, and
    the folder link `https://drive.google.com/drive/folders/<new folder id>`, to open on a phone.
+   If anything broke on the way (a subject that failed to capture, a setup retry, a
+   refusal you had to work through), end with a **Needs fixing** line per problem:
+   what failed, the error line, and the file it points at. Do this even when a post
+   was made: a fallback only covers today. `social/smoke.sh <subject>` reproduces a
+   capture failure in a few minutes.

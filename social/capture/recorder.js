@@ -64,6 +64,42 @@ class Recorder {
     return null;
   }
 
+  /**
+   * Like onTop, but when `text` is on the current screen and scrolled out of
+   * view (or under a tab bar), scroll its list to it on camera first, the way
+   * a person would. App changes keep pushing labels below the fold (1.8.0's
+   * camera-first drink form did), and a capture shouldn't break over that.
+   * Copies on screens behind the current one are skipped: their scroll
+   * container isn't the topmost element. Returns null if nothing fits.
+   */
+  async reveal(text, { exact = true, frames = 24 } = {}) {
+    const now = await this.onTop(text, { exact });
+    if (now) return now;
+    const all = this.page.getByText(text, { exact });
+    const n = await all.count();
+    for (let i = 0; i < n; i++) {
+      const move = await all.nth(i).evaluate((node) => {
+        const r = node.getBoundingClientRect();
+        if (!r.width || !r.height || r.right < 0 || r.left > innerWidth) return null;
+        let s = node.parentElement;
+        while (s && !(s.scrollHeight > s.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+        if (!s) return null;
+        const sr = s.getBoundingClientRect();
+        const top = Math.max(sr.top, 0), bottom = Math.min(sr.bottom, innerHeight);
+        const x = Math.max(sr.left, 0) + Math.min(sr.width, innerWidth) / 2, y = (top + bottom) / 2;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || !s.contains(hit)) return null;      // a list on a screen behind this one
+        return { dy: r.top + r.height / 2 - y, x, y };
+      }).catch(() => null);
+      if (!move || Math.abs(move.dy) < 4) continue;
+      await this.scrollBy(move.dy, frames, move.x, move.y);
+      await this.settle(250);
+      const el = await this.onTop(text, { exact });
+      if (el) return el;
+    }
+    return null;
+  }
+
   setCamera(cam, focusBox = null) { this.cam = { ...this.cam, ...cam }; this.focusBox = focusBox; }
   setOverlay(o) { this.overlay = o; }
 

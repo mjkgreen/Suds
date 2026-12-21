@@ -54,7 +54,9 @@ module.exports = {
     await page.mouse.click(497, 30);
     await rec.settle(500);
     await (await on('Profile')).click();
-    await rec.settle(2000);
+    // Wait for the profile's data, not a fixed time: slower machines (CI) need longer.
+    await waitFor(/weekly limit/i);
+    await rec.settle(1000);
     rec.cut('profile');
     rec.setOverlay(caption(2, { at: 'above-focus' }));
     await rec.focus(await on(/weekly limit/i, { exact: false }), 1.04, 30);
