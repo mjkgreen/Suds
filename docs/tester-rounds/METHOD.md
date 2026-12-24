@@ -24,7 +24,8 @@ Testers must hit a real backend or the auth/feed/follow flows can't be judged.
    - Copy `supabase/migrations/[0-9]*.sql` in, renamed to
      `2025<10-digit counter>_<name>.sql`. The repo has duplicate prefixes
      (`019_`, `021_`, `031_`) that collide as migration versions, and
-     `combined.sql` must be skipped.
+     `combined.sql` must be skipped. A migration added during a round is
+     copied in with the next counter, then `supabase db reset`.
    - Mirror production auth: email confirmations **on** (the sign-up screen
      says "Check your email"), so testers go through Mailpit.
 4. **Image registry**: `public.ecr.aws` answers "Data limit exceeded" for
@@ -63,7 +64,15 @@ Keep a stable core across rounds (so scores are comparable) and add one
 new persona per round to find fresh problems. Aim the new one at flows the
 earlier rounds didn't reach. Round 2's Dev covered private accounts, follow
 requests, profile edits and signing out and back in, and found a privacy
-setting that couldn't be turned off on web.
+setting that couldn't be turned off on web. Round 3's Tomás (iPad, runs the
+group chat) covered night-out invites, invite links, tags and @mentions, and
+editing a post.
+
+**Test the receiving end of every social action.** Whoever tags, mentions,
+invites or shares, someone else gets a notification and opens it. Script that
+person too, signed in as themselves and ideally *not* following the sender.
+In round 3 tagging worked fine for Tomás, but Priya, who was tagged, got a
+spinner forever: the database didn't let tagged users read the post.
 
 A persona can come back later in the same round under a suffixed id
 (`dev-2`, `marcus-2`), to act on what others did in the meantime: accept
@@ -116,6 +125,8 @@ Lessons from running it:
 - **Check what the browser actually exposes**, not what the props say:
   `page.locator('body').ariaSnapshot()` and `aria-checked` on the focused
   element. react-native-web 0.21 drops `accessibilityState`; use `aria-*`.
+  Its `Pressable` is always a tab stop and ignores `focusable={false}`; use
+  `tabIndex={-1}` for wrappers that only catch taps (modal backdrops).
 - `Alert.alert` is a no-op on react-native-web. Any validation or confirm
   that uses it is silent on web, so grep for it when web testers report
   "nothing happened". `src/lib/dialogs.ts` (`confirmAction`, `notify`) is the
@@ -127,6 +138,29 @@ Lessons from running it:
 - **Find nav items by role and name** (`getByRole('link', { name: 'Search' })`),
   not by visible text: compact layouts drop the text. Accessible names are
   also what round fixes add, so the harness gets sturdier as the app does.
+- **Hidden screens stay in the DOM.** On web the stack keeps earlier screens
+  mounted and hidden, so `getByText('Paloma')` or an icon lookup can match a
+  screen the tester can't see, and clicks then land on the wrong thing. Add
+  `.filter({ visible: true })` to every lookup (`h.visible` and `h.icon` do
+  this). If a count says 2 where you expect 1, check whether a screen got
+  pushed twice; in round 3 that was a real bug.
+- **Wait for the control before counting it.** `count()` doesn't wait, so
+  checking for a labelled button straight after navigating reads 0 and looks
+  like a missing label. Use `locator.waitFor()` with a short timeout first.
+- **Links point at production.** Share and invite links use the production
+  domain, which the sandbox can't reach. Keep the path and swap the origin for
+  the local server (`t.APP + new URL(link).pathname`). Grant
+  `clipboard-read`/`clipboard-write` in the persona's `contextOptions` to read
+  a copied link with `navigator.clipboard.readText()`.
+- **Cache can mask the server.** The app persists React Query data to
+  localStorage, so after a permission change (a block, removing a tag) a
+  reload can still show cached data. To see what the server returns now,
+  remove just the cache key (`suds-query-cache`). Clearing all of
+  localStorage signs the tester out.
+- **Probe before calling it a bug.** A spinner that never ends might be a slow
+  query, a client bug, or a policy. In round 3, a probe as the tagged user
+  showed the 406 from PostgREST, and querying the table as that user in SQL
+  (`set role authenticated` plus `request.jwt.claim.sub`) showed it was RLS.
 - **Back recovery**: when a tester needs the nav from a screen without one,
   the flow tries the screen's back arrow first, then the nav, and records a
   `WORKAROUND`. Also open some screens cold (`page.goto` in a new tab) to see
@@ -161,6 +195,13 @@ that fit in a round (aim for 3–6); defer the rest explicitly in the report.
 ## 6. Fix, verify, ship
 
 - Fix in the app code; add/adjust jest tests where the logic is testable.
+- A database permission fix gets a migration *and* a SQL test in
+  `supabase/tests/` covering who should and shouldn't now see the data. Include
+  the block case and a signed-out user. `supabase/tests/run.sh` runs them; with
+  the local Supabase stack up, run it inside the DB container
+  (`docker cp supabase <db container>:/tmp/suds`, then
+  `docker exec -e PGUSER=supabase_admin -e PGHOST=127.0.0.1 -e PGPASSWORD=postgres <db container> bash /tmp/suds/tests/run.sh`).
+  Flag the policy change in the PR for review.
 - `npm run typecheck && npm test` must pass.
 - Write `verify-roundN.js`: one targeted check per fix, printing a JSON
   object of results, on a fresh build and a fresh database.

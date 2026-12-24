@@ -99,14 +99,25 @@ export function SessionBanner() {
 
   return (
     <>
+      {/* The whole banner opens the night out for a tap anywhere, but only its
+          info area is a control for keyboards and screen readers: buttons
+          nested inside another button get merged into one. (On web, Pressable
+          ignores focusable={false}; tabIndex={-1} takes it out of the tab order.) */}
       <Pressable
         onPress={() => router.push(`/session/${activeSession.id}`)}
         className={`${bannerBgColor} px-4 py-2.5`}
         style={{ paddingTop: top + 4, zIndex: 1 }}
+        accessible={false}
+        tabIndex={-1}
       >
         {/* Row 1: session info + controls */}
         <View className="flex-row items-center justify-between">
-          <View className="flex-1 mr-3 justify-center">
+          <Pressable
+            onPress={() => router.push(`/session/${activeSession.id}`)}
+            accessibilityRole="link"
+            accessibilityLabel={`${activeSession.title ?? "Night Out"}, night out in progress, ${duration}. BAC ${liveBAC.toFixed(3)}%, ${drivingStatusText}. Open night out`}
+            className="flex-1 mr-3 justify-center"
+          >
             <View className="flex-row items-center gap-1.5 flex-wrap">
               <View className="w-1.5 h-1.5 rounded-full bg-white opacity-90" />
               <Text className="text-white font-bold text-sm" numberOfLines={1}>
@@ -127,7 +138,7 @@ export function SessionBanner() {
                 {drivingStatusIcon} {drivingStatusText}
               </Text>
             </View>
-          </View>
+          </Pressable>
 
           <View className="flex-row items-center gap-2">
             {/* Invite button (host only) */}
@@ -135,6 +146,8 @@ export function SessionBanner() {
               <Pressable
                 onPress={() => setShowInviteModal(true)}
                 className="bg-white/20 active:bg-white/30 rounded-full p-1.5"
+                accessibilityRole="button"
+                accessibilityLabel="Invite friends"
               >
                 <Ionicons name="person-add-outline" size={16} color="#fff" />
               </Pressable>
@@ -145,6 +158,13 @@ export function SessionBanner() {
               onPress={handleEndOrLeave}
               disabled={isPending}
               className="bg-white/20 active:bg-white/30 rounded-full px-3.5 py-1.5 flex-row items-center gap-1 self-center"
+              accessibilityRole="button"
+              accessibilityLabel={
+                confirmEnd
+                  ? `Press again to ${isHost ? "end" : "leave"} the night out`
+                  : isHost ? "End night out" : "Leave night out"
+              }
+              aria-disabled={isPending}
             >
               {isPending ? (
                 <ActivityIndicator size="small" color="#fff" />

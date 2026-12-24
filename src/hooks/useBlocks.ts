@@ -30,6 +30,8 @@ export function useBlocks(currentUserId: string | undefined) {
     queryClient.invalidateQueries({ queryKey: ['feed', currentUserId] });
     queryClient.invalidateQueries({ queryKey: ['my-feed'] });
     queryClient.invalidateQueries({ queryKey: ['comments'] });
+    // A drink page already open (or cached) shouldn't keep showing their post.
+    queryClient.invalidateQueries({ queryKey: ['drinkDetail'] });
     queryClient.invalidateQueries({ queryKey: ['isFollowing', currentUserId, targetUserId] });
     queryClient.invalidateQueries({ queryKey: ['searchUsers'] });
     queryClient.invalidateQueries({ queryKey: ['suggestedUsers', currentUserId] });
