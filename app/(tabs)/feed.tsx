@@ -261,14 +261,29 @@ export default function FeedScreen() {
         </VisibleItemsProvider>
 
         {/* Start session modal */}
-        <Modal visible={showStartModal} transparent animationType="fade">
+        {/* onRequestClose: Escape on web, the back button on Android. The two
+            Pressables only catch taps (outside closes, inside doesn't), so
+            they're kept out of the tab order. */}
+        <Modal
+          visible={showStartModal}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setShowStartModal(false)}
+        >
           <Pressable
             className="flex-1 bg-black/40 items-center justify-center px-6"
             onPress={() => setShowStartModal(false)}
+            accessible={false}
+            tabIndex={-1}
           >
             <Pressable
               className="bg-card rounded-3xl p-6 w-full border border-border"
               onPress={(e) => e.stopPropagation()}
+              accessible={false}
+              tabIndex={-1}
+              role="dialog"
+              aria-modal
+              aria-label="Start a Night Out"
             >
               <Text className="text-xl font-bold text-foreground mb-1">Start a Night Out</Text>
               <Text className="text-muted-foreground text-sm mb-4">
@@ -277,6 +292,7 @@ export default function FeedScreen() {
               <TextInput
                 className="bg-input border border-border rounded-xl px-4 py-3 text-base text-foreground mb-6"
                 placeholder='e.g. "Friday at The Crown"'
+                accessibilityLabel="Night out name (optional)"
                 placeholderTextColor="#9ca3af"
                 value={sessionTitle}
                 onChangeText={setSessionTitle}

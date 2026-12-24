@@ -442,6 +442,7 @@ export default function SettingsScreen() {
         </Pressable>
         <Pressable
           onPress={() => setShowDeleteAccount(true)}
+          accessibilityRole="button"
           className="flex-row items-center justify-between px-4 py-4"
         >
           <View className="flex-row items-center gap-3">
@@ -608,7 +609,7 @@ export default function SettingsScreen() {
         >
           <SafeAreaView className="flex-1 bg-background">
             <View className="flex-row items-center px-4 py-3 border-b border-border">
-              <Pressable onPress={handleCancelDeleteAccount} className="p-2 mr-2">
+              <Pressable onPress={handleCancelDeleteAccount} className="p-2 mr-2" accessibilityRole="button" accessibilityLabel="Cancel">
                 <Ionicons name="close" size={22} color="#9ca3af" />
               </Pressable>
               <Text className="font-bold text-foreground text-base flex-1">Delete Account</Text>
@@ -644,6 +645,8 @@ export default function SettingsScreen() {
               <Pressable
                 onPress={handleDeleteAccount}
                 disabled={deleteConfirmText !== "DELETE" || deleteLoading}
+                accessibilityRole="button"
+                aria-disabled={deleteConfirmText !== "DELETE" || deleteLoading}
                 className={`rounded-xl py-4 items-center ${
                   deleteConfirmText === "DELETE" && !deleteLoading
                     ? "bg-red-500"

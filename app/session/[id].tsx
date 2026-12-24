@@ -49,6 +49,7 @@ import {
 } from "@/utils/dateHelpers";
 import { formatMemberNames, getDisplayName, getUsername } from "@/utils/profileHelpers";
 import { goBack } from "@/lib/navigation";
+import { chooseAction } from "@/lib/actionSheet";
 
 export default function SessionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -156,21 +157,16 @@ export default function SessionDetailScreen() {
       `${intro} Do you also want to delete ${count} from it? ` +
       `If you keep them, they stay in your history as separate drinks.${othersNote} This cannot be undone.`;
 
-    // Web can't show a multi-button Alert: ask twice instead.
-    if (Platform.OS === "web") {
-      if (!window.confirm(`Delete Night Out?\n\n${intro}${othersNote} This cannot be undone.`)) return;
-      const deleteMine = window.confirm(
-        `Also delete ${count} from this night out?\n\nOK deletes them. Cancel keeps them in your history as separate drinks.`
-      );
-      void remove(deleteMine);
-      return;
-    }
-
-    Alert.alert("Delete Night Out?", message, [
-      { text: "Cancel", style: "cancel" },
-      { text: "Keep My Drinks", onPress: () => void remove(false) },
-      { text: "Delete My Drinks Too", style: "destructive", onPress: () => void remove(true) },
-    ]);
+    void chooseAction(
+      "Delete Night Out?",
+      [
+        { label: "Keep My Drinks", value: "keep" as const },
+        { label: "Delete My Drinks Too", value: "delete" as const, destructive: true },
+      ],
+      { message },
+    ).then((choice) => {
+      if (choice) void remove(choice === "delete");
+    });
   }
 
   // Web can't show a multi-button Alert, so the choice opens inline there.

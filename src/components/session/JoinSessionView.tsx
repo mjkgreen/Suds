@@ -118,6 +118,10 @@ export function JoinSessionView({
             onPress={onPrimary}
             disabled={isWorking}
             className="bg-primary rounded-2xl py-4 items-center active:opacity-80"
+            accessibilityRole="button"
+            accessibilityLabel={primaryLabel}
+            aria-disabled={isWorking}
+            aria-busy={isWorking}
           >
             {isWorking ? (
               <ActivityIndicator color="#fff" />
@@ -131,6 +135,8 @@ export function JoinSessionView({
               onPress={onSecondary}
               disabled={isWorking}
               className="bg-card border border-border rounded-2xl py-4 items-center active:opacity-80"
+              accessibilityRole="button"
+              aria-disabled={isWorking}
             >
               <Text className="text-foreground font-semibold text-base">{secondaryLabel}</Text>
             </Pressable>

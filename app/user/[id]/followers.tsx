@@ -4,6 +4,7 @@ import React, { useCallback } from 'react';
 import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/common/Avatar';
+import { FollowButton } from '@/components/social/FollowButton';
 import { useFollowers, useFollowStatus } from '@/hooks/useFollow';
 import { useProfile } from '@/hooks/useProfile';
 import { useAuthStore } from '@/stores/authStore';
@@ -12,18 +13,22 @@ import { Profile } from '@/types/models';
 import { getDisplayName, getUsername } from '@/utils/profileHelpers';
 import { goBack } from '@/lib/navigation';
 
-const FollowerRow = React.memo(function FollowerRow({ item }: { item: Profile }) {
+const FollowerRow = React.memo(function FollowerRow({ item, currentUserId }: { item: Profile; currentUserId?: string }) {
   const router = useRouter();
   return (
     <Pressable
       className="flex-row items-center px-6 py-4 border-b border-border bg-background active:bg-accent"
       onPress={() => router.push(`/user/${item.id}`)}
+      accessibilityRole="link"
+      accessibilityLabel={`${getDisplayName(item)}, @${getUsername(item)}`}
     >
       <Avatar uri={item.avatar_url} name={getDisplayName(item)} size={48} />
       <View className="flex-1 ml-4 justify-center">
         <Text className="text-foreground font-bold text-base">{getDisplayName(item)}</Text>
         <Text className="text-muted-foreground text-sm">@{getUsername(item)}</Text>
       </View>
+      {/* Follow from the list, without opening each profile first. */}
+      {currentUserId && <FollowButton targetProfile={item} currentUserId={currentUserId} />}
     </Pressable>
   );
 });
@@ -44,8 +49,8 @@ export default function FollowersScreen() {
   const { data: followers, isLoading } = useFollowers(locked ? undefined : id);
 
   const renderItem = useCallback(({ item }: { item: Profile }) => (
-    <FollowerRow item={item} />
-  ), []);
+    <FollowerRow item={item} currentUserId={currentUser?.id} />
+  ), [currentUser?.id]);
 
   if (isLoading) {
     return (

@@ -4,7 +4,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useMemo } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   Pressable,
   RefreshControl,
@@ -30,6 +29,7 @@ import { findBadgeById, TIER_COLORS, UserBadge } from '@/utils/badgeHelpers';
 import { BadgeInfoModal } from '@/components/profile/BadgeInfoModal';
 import { useState } from 'react';
 import { confirmAction } from '@/lib/dialogs';
+import { chooseAction, chooseReportReason } from '@/lib/actionSheet';
 import { goBack } from '@/lib/navigation';
 
 export default function UserProfileScreen() {
@@ -111,14 +111,9 @@ export default function UserProfileScreen() {
 
   const handleReportUser = useCallback(() => {
     if (!profile) return;
-    Alert.alert(`Report @${profile.username}?`, 'Why are you reporting this user?', [
-      { text: 'Cancel', style: 'cancel' },
-      ...['Spam', 'Inappropriate content', 'Harassment'].map((reason) => ({
-        text: reason,
-        onPress: () =>
-          reportContent.mutate({ targetType: 'user' as const, targetId: profile.id, reason }),
-      })),
-    ]);
+    void chooseReportReason(`Report @${profile.username}?`).then(
+      (reason) => reason && reportContent.mutate({ targetType: 'user' as const, targetId: profile.id, reason }),
+    );
   }, [profile, reportContent]);
 
   const handleBlockUser = useCallback(() => {
@@ -133,13 +128,16 @@ export default function UserProfileScreen() {
 
   const handleMoreOptions = useCallback(() => {
     if (!profile) return;
-    Alert.alert(`@${profile.username}`, undefined, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Report User', onPress: handleReportUser },
+    void chooseAction(`@${profile.username}`, [
+      { label: 'Report User', value: 'report' as const },
       isBlocked
-        ? { text: 'Unblock User', onPress: () => unblock.mutate(profile.id) }
-        : { text: 'Block User', style: 'destructive' as const, onPress: handleBlockUser },
-    ]);
+        ? { label: 'Unblock User', value: 'unblock' as const }
+        : { label: 'Block User', value: 'block' as const, destructive: true },
+    ]).then((choice) => {
+      if (choice === 'report') handleReportUser();
+      else if (choice === 'unblock') unblock.mutate(profile.id);
+      else if (choice === 'block') handleBlockUser();
+    });
   }, [profile, isBlocked, unblock, handleReportUser, handleBlockUser]);
 
   const selectedBadgeIds = profile?.displayed_badges ?? [];
@@ -189,7 +187,7 @@ export default function UserProfileScreen() {
                   />
                 )
               )}
-              <Pressable onPress={handleMoreOptions} hitSlop={8} className="p-2">
+              <Pressable onPress={handleMoreOptions} hitSlop={8} className="p-2" accessibilityRole="button" accessibilityLabel="More options">
                 <Ionicons
                   name="ellipsis-horizontal"
                   size={20}
