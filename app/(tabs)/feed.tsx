@@ -12,7 +12,6 @@ import {
   Text,
   TextInput,
   View,
-  useWindowDimensions,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/common/Button";
@@ -73,8 +72,6 @@ export default function FeedScreen() {
   const { user } = useAuthStore();
   const router = useRouter();
   const activeSession = useActiveSession();
-  const { width } = useWindowDimensions();
-  const isDesktop = Platform.OS === "web" && width >= 1024;
 
   const [showStartModal, setShowStartModal] = useState(false);
   const [sessionTitle, setSessionTitle] = useState("");
@@ -189,11 +186,17 @@ export default function FeedScreen() {
                 isRefetchError={isRefetchError}
                 isPullRefreshing={pulling}
               />
-                {!isDesktop && (
+                {/* On web the nav bar above already has the logo and bell. */}
+                {Platform.OS !== "web" && (
                   <View>
                     <View className="flex-row items-center justify-between">
                       <Text className="text-2xl font-bold text-foreground"> Suds</Text>
-                      <Pressable onPress={() => router.push("/notifications" as never)} hitSlop={8}>
+                      <Pressable
+                        onPress={() => router.push("/notifications" as never)}
+                        hitSlop={8}
+                        accessibilityRole="button"
+                        accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+                      >
                         <View>
                           <Ionicons name="notifications-outline" size={24} color={unreadCount > 0 ? "#f59e0b" : "#9ca3af"} />
                           {unreadCount > 0 && (
@@ -215,12 +218,13 @@ export default function FeedScreen() {
                   <Pressable
                     className="bg-primary rounded-2xl px-4 py-3 flex-row items-center justify-between"
                     onPress={() => setShowStartModal(true)}
+                    accessibilityRole="button"
                   >
                     <View>
                       <Text className="text-primary-foreground font-bold text-sm">Start a Night Out</Text>
                       <Text className="text-primary-foreground/70 text-xs">Track all your drinks as one session</Text>
                     </View>
-                    <Ionicons name="moon" size={24} color="#f59e0b" />
+                    <Ionicons name="moon" size={24} color="#f9fafb" />
                   </Pressable>
                 )}
               </View>

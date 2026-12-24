@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
-import { usePathname, useRouter } from "expo-router";
+import { Link, usePathname, useRouter } from "expo-router";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, Text, View, useWindowDimensions } from "react-native";
 import { useColorScheme } from "nativewind";
 import { useAuthStore } from "@/stores/authStore";
 import { supabase } from "@/lib/supabase";
@@ -14,6 +14,14 @@ interface NavItem {
   activeIcon: keyof typeof Ionicons.glyphMap;
   href: string;
 }
+
+/**
+ * Below this width the bar drops the "Suds" wordmark and the link labels
+ * (icons only, still labelled for screen readers) so everything fits on a
+ * phone. With labels it needs ~520px; at 390px the right-hand buttons used to
+ * cover Map and Search, and at 360px the page scrolled sideways.
+ */
+export const COMPACT_NAV_BREAKPOINT = 600;
 
 const NAV_ITEMS: NavItem[] = [
   { label: "Feed", icon: "beer-outline", activeIcon: "beer", href: "/(tabs)/feed" },
@@ -71,6 +79,8 @@ export function WebNavBar() {
   const { profile } = useAuthStore();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const unreadCount = useUnreadNotificationCount();
+  const { width } = useWindowDimensions();
+  const compact = width < COMPACT_NAV_BREAKPOINT;
   // Close dropdown on any click outside (web only)
   useEffect(() => {
     if (!dropdownOpen || typeof document === "undefined") return;
@@ -90,7 +100,7 @@ export function WebNavBar() {
   return (
     <View
       className={`w-full border-b ${isDark ? "bg-gray-900 border-gray-800" : "bg-white border-gray-100"}`}
-      style={{ paddingHorizontal: 24, paddingVertical: 0, zIndex: 100 }}
+      style={{ paddingHorizontal: compact ? 12 : 24, paddingVertical: 0, zIndex: 100 }}
     >
       <View
         style={{
@@ -104,33 +114,39 @@ export function WebNavBar() {
         }}
       >
         {/* Logo */}
+        {/* Real links (<a href>), not Pressables with role="link": react-native-web
+            leaves Enter on a link to the browser, which does nothing without an href. */}
+        <Link href={"/(tabs)/feed" as never} asChild>
         <Pressable
-          onPress={() => router.push("/(tabs)/feed" as never)}
-          style={{ marginRight: 24, flexDirection: "row", alignItems: "center", gap: 8 }}
+          accessibilityLabel="Suds home"
+          style={{ marginRight: compact ? 8 : 24, flexDirection: "row", alignItems: "center", gap: 8 }}
         >
           <Image
             source={require("../../../assets/icon.png")}
             style={{ width: 32, height: 32, borderRadius: 4 }}
             contentFit="cover"
           />
-          <Text className="text-lg font-bold text-primary" style={{ letterSpacing: -0.5 }}>
-            Suds
-          </Text>
+          {!compact && (
+            <Text className="text-lg font-bold text-primary" style={{ letterSpacing: -0.5 }}>
+              Suds
+            </Text>
+          )}
         </Pressable>
+        </Link>
 
         {/* Nav links */}
-        <View style={{ flexDirection: "row", alignItems: "center", flex: 1, gap: 4 }}>
+        <View style={{ flexDirection: "row", alignItems: "center", flex: 1, gap: compact ? 0 : 4 }}>
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
             return (
+              <Link key={item.label} href={item.href as never} asChild>
               <Pressable
-                key={item.label}
-                onPress={() => router.push(item.href as never)}
+                accessibilityLabel={item.label}
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 6,
-                  paddingHorizontal: 12,
+                  paddingHorizontal: compact ? 10 : 12,
                   paddingVertical: 8,
                   borderRadius: 8,
                 }}
@@ -140,15 +156,18 @@ export function WebNavBar() {
               >
                 <Ionicons
                   name={active ? item.activeIcon : item.icon}
-                  size={18}
+                  size={compact ? 22 : 18}
                   color={active ? "#f59e0b" : isDark ? "#6b7280" : "#9ca3af"}
                 />
-                <Text
-                  className={`text-sm font-medium ${active ? "text-primary" : isDark ? "text-gray-400" : "text-gray-500"}`}
-                >
-                  {item.label}
-                </Text>
+                {!compact && (
+                  <Text
+                    className={`text-sm font-medium ${active ? "text-primary" : isDark ? "text-gray-400" : "text-gray-500"}`}
+                  >
+                    {item.label}
+                  </Text>
+                )}
               </Pressable>
+              </Link>
             );
           })}
         </View>
@@ -157,6 +176,8 @@ export function WebNavBar() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Pressable
             onPress={() => router.push("/notifications" as never)}
+            accessibilityRole="button"
+            accessibilityLabel={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
             className={`rounded-full items-center justify-center ${isDark ? "bg-gray-800" : "bg-gray-100"}`}
             style={{ width: 36, height: 36, position: "relative" }}
           >
@@ -174,6 +195,8 @@ export function WebNavBar() {
           </Pressable>
           <Pressable
             onPress={() => router.push("/(tabs)/log" as never)}
+            accessibilityRole="button"
+            accessibilityLabel="Log a drink"
             className="bg-primary rounded-full items-center justify-center"
             style={{ width: 36, height: 36 }}
           >
@@ -184,6 +207,9 @@ export function WebNavBar() {
           <View style={{ position: "relative", zIndex: 200 }}>
             <Pressable
               onPress={() => setDropdownOpen((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel="Account menu"
+              aria-expanded={dropdownOpen}
               className={`rounded-full items-center justify-center overflow-hidden border-2 ${dropdownOpen ? "border-primary" : isDark ? "border-gray-700" : "border-gray-200"}`}
               style={{ width: 36, height: 36 }}
             >
