@@ -1262,6 +1262,10 @@ export type Database = {
       is_alcoholic_drink: { Args: { p_drink_type: string }; Returns: boolean };
       is_blocked: { Args: { a: string; b: string }; Returns: boolean };
       is_searchable_place: { Args: { p_lat: number; p_name: string }; Returns: boolean };
+      is_tagged_or_mentioned_in_drink: {
+        Args: { p_drink_log_id: string; p_viewer: string };
+        Returns: boolean;
+      };
       join_session_via_link: { Args: { p_token: string }; Returns: Json };
       normalize_drink_label: { Args: { p: string }; Returns: string };
       notify_mentions: {

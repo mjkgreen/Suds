@@ -201,6 +201,10 @@ that fit in a round (aim for 3–6); defer the rest explicitly in the report.
   the local Supabase stack up, run it inside the DB container
   (`docker cp supabase <db container>:/tmp/suds`, then
   `docker exec -e PGUSER=supabase_admin -e PGHOST=127.0.0.1 -e PGPASSWORD=postgres <db container> bash /tmp/suds/tests/run.sh`).
+  Then run `npm run db:types` and commit `src/types/database.generated.ts`:
+  CI fails if the generated types don't match the migrations (round 3 missed
+  this for a new function). It needs a local Postgres 16 with PostGIS, e.g.
+  `PGHOST=localhost PGUSER=postgres PGPASSWORD=postgres npm run db:types`.
   Flag the policy change in the PR for review.
 - `npm run typecheck && npm test` must pass.
 - Write `verify-roundN.js`: one targeted check per fix, printing a JSON
