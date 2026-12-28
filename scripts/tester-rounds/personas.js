@@ -52,4 +52,14 @@ module.exports = (round) => ({
     signUpAttempts: [{ why: 'first try', age: true, tos: true }],
     heightFt: '5', heightIn: '10', weight: '180', birthYear: 1985, birthDay: 8,
   },
+  // New in round 3.
+  tomas: {
+    id: 'tomas', viewport: { width: 820, height: 1180 },
+    contextOptions: { isMobile: true, hasTouch: true, deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'] },
+    bio: 'Tomás, 27, event planner who runs the group chat. iPad (820×1180). Hosts the night out, invites everyone, tags and @mentions friends, fixes typos in his posts.',
+    email: `tomas.r${round}.${stamp}@example.com`, username: `tomas_r${round}${stamp.slice(-3)}`, display: 'Tomás Reyes',
+    password: 'party-planner-27', name: 'Tomás Reyes',
+    signUpAttempts: [{ why: 'first try', age: true, tos: true }],
+    heightFt: '5', heightIn: '9', weight: '170', birthYear: 1999, birthDay: 22,
+  },
 });

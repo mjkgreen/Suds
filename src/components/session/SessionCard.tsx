@@ -2,7 +2,7 @@ import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, View } from "react-native";
 import { Avatar } from "@/components/common/Avatar";
 import { PressableCard } from "@/components/common/Card";
 import { MediaCarousel } from "@/components/common/MediaCarousel";
@@ -23,6 +23,7 @@ import { DrinkType, FeedItem, SessionFeedGroup } from "@/types/models";
 import { formatDateTime, formatDuration } from "@/utils/dateHelpers";
 import { formatMemberNames, getDisplayName, getUsername } from "@/utils/profileHelpers";
 import { findBadgeById, TIER_COLORS } from "@/utils/badgeHelpers";
+import { chooseAction } from "@/lib/actionSheet";
 
 /** Most photos/videos a night out shows in the feed carousel. */
 const FEED_SESSION_MEDIA_LIMIT = 12;
@@ -70,18 +71,17 @@ export const SessionCard = React.memo(function SessionCard({ group, currentUserI
     // The host of a live night out can open it to anyone with a link (opt-in,
     // per share); everyone else shares the usual followers-only link.
     if (!hostsThisLive) return void plainShare();
-    if (Platform.OS === "web") {
-      return void (window.confirm(
-        "Share an invite link?\n\nOK: anyone with the link can see this night out and join.\nCancel: share a link only your followers can open.",
-      )
-        ? inviteShare()
-        : plainShare());
-    }
-    Alert.alert("Share night out", undefined, [
-      { text: "Share invite link", onPress: inviteShare },
-      { text: "Share with followers", onPress: () => void plainShare() },
-      { text: "Cancel", style: "cancel" },
-    ]);
+    void chooseAction(
+      "Share night out",
+      [
+        { label: "Share invite link", value: "invite" as const },
+        { label: "Share with followers", value: "followers" as const },
+      ],
+      { message: "An invite link lets anyone who has it see this night out and join." },
+    ).then((choice) => {
+      if (choice === "invite") inviteShare();
+      else if (choice === "followers") void plainShare();
+    });
   }
 
   async function handleLike(e: { stopPropagation: () => void }) {

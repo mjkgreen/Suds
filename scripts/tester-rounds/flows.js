@@ -99,8 +99,7 @@ async function findAndFollow(t, who) {
       try { await nav.click({ timeout: 2000 }); await page.waitForURL(/search/, { timeout: 2000 }); return 'nav Search'; } catch {}
     }
     // No nav on this screen (profiles, drink pages): go back, then use the nav.
-    for (const icon of ['arrow-back', 'chevron-back']) {
-      const back = h.icon(page, icon).first();
+    for (const back of [page.getByRole('button', { name: 'Back', exact: true }).first(), h.icon(page, 'arrow-back').first(), h.icon(page, 'chevron-back').first()]) {
       if (await back.count() && await back.isVisible().catch(() => false)) {
         const before = page.url();
         await back.click(); await page.waitForTimeout(800);

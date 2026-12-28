@@ -23,6 +23,8 @@ import { homeRoute, pendingInvites } from '@/hooks/useShareLinks';
 import { inviteTokenFromUrl } from '@/lib/shareLinks';
 import { GetAppBar } from '@/components/web/GetAppBar';
 import { ToastHost } from '@/components/common/ToastHost';
+import { ActionSheetHost } from '@/components/common/ActionSheetHost';
+import { WebNavBar } from '@/components/web/WebNavBar';
 
 // Pages anyone can read without an account. On web these also render while
 // auth is still loading, so the static export holds their real content for
@@ -30,6 +32,9 @@ import { ToastHost } from '@/components/common/ToastHost';
 // `invite` is a share link (/invite/<token>): it previews the night out or
 // invite to people without an account, in the app as well as on the web.
 const PUBLIC_PAGES = ['terms', 'privacy', 'support', 'about', 'invite'];
+
+// Signed-in screens outside the tabs that get the web nav bar on top.
+const STACK_PAGES_WITH_WEB_NAV = ['user', 'drink', 'session', 'notifications', 'browse'];
 
 function isPublicRoute(segs: string[]) {
   // The root is the marketing page on web; on native it's just a launch spinner.
@@ -167,6 +172,9 @@ function AuthGuard() {
 
   return (
     <View className={`flex-1 bg-background ${isDark ? 'dark' : ''}`}>
+      {/* The tabs draw their own web nav; signed-in screens outside them
+          (profiles, drinks, notifications, settings) used to have none. */}
+      {Platform.OS === 'web' && session && STACK_PAGES_WITH_WEB_NAV.includes(segments[0] as string) && <WebNavBar />}
       <Stack screenOptions={{ 
         headerShown: false,
         contentStyle: { backgroundColor: 'transparent' }
@@ -190,6 +198,7 @@ function AuthGuard() {
         <Stack.Screen name="about" />
       </Stack>
       {Platform.OS === 'web' && !session && <GetAppBar />}
+      {Platform.OS === 'web' && <ActionSheetHost />}
       {/* Covers the app (rather than replacing the navigator, which would
           make the redirects above loop) for people under the legal age. */}
       {ageGate.blocked && !showPublicPageWhileLoading && (

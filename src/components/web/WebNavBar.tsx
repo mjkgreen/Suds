@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Link, usePathname, useRouter } from "expo-router";
+import { Link, usePathname, useRouter, useSegments } from "expo-router";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Pressable, Text, View, useWindowDimensions } from "react-native";
@@ -29,7 +29,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Search", icon: "search-outline", activeIcon: "search", href: "/(tabs)/search" },
 ];
 
-function UserDropdown({ isDark, onClose }: { isDark: boolean; onClose: () => void }) {
+function UserDropdown({ isDark, onClose, onStackPage }: { isDark: boolean; onClose: () => void; onStackPage: boolean }) {
   const router = useRouter();
   const { signOut } = useAuthStore();
 
@@ -42,14 +42,18 @@ function UserDropdown({ isDark, onClose }: { isDark: boolean; onClose: () => voi
 
   return (
     <View
+      role="menu"
+      aria-label="Account"
       className={`absolute right-0 top-12 rounded-xl shadow-lg border overflow-hidden ${isDark ? "bg-gray-800 border-gray-700" : "bg-white border-gray-100"}`}
       style={{ width: 180, zIndex: 9999 }}
     >
       <Pressable
         onPress={() => {
           onClose();
-          router.push("/(tabs)/profile" as never);
+          if (onStackPage) router.dismissTo("/(tabs)/profile" as never);
+          else router.push("/(tabs)/profile" as never);
         }}
+        role="menuitem"
         className={`px-4 py-3 ${isDark ? "hover:bg-gray-700" : "hover:bg-gray-50"}`}
       >
         <Text className={`text-sm ${isDark ? "text-gray-200" : "text-gray-700"}`}>Profile</Text>
@@ -59,12 +63,13 @@ function UserDropdown({ isDark, onClose }: { isDark: boolean; onClose: () => voi
           onClose();
           router.push("/user/settings" as never);
         }}
+        role="menuitem"
         className={`px-4 py-3 ${isDark ? "hover:bg-gray-700" : "hover:bg-gray-50"}`}
       >
         <Text className={`text-sm ${isDark ? "text-gray-200" : "text-gray-700"}`}>Settings</Text>
       </Pressable>
       <View className={`h-px ${isDark ? "bg-gray-700" : "bg-gray-100"}`} />
-      <Pressable onPress={handleSignOut} className={`px-4 py-3 ${isDark ? "hover:bg-gray-700" : "hover:bg-gray-50"}`}>
+      <Pressable onPress={handleSignOut} role="menuitem" className={`px-4 py-3 ${isDark ? "hover:bg-gray-700" : "hover:bg-gray-50"}`}>
         <Text className="text-sm text-red-500">Sign Out</Text>
       </Pressable>
     </View>
@@ -74,6 +79,9 @@ function UserDropdown({ isDark, onClose }: { isDark: boolean; onClose: () => voi
 export function WebNavBar() {
   const router = useRouter();
   const pathname = usePathname();
+  // Over a stack page (a profile, a drink) the tabs are already underneath:
+  // go back down to them instead of pushing another copy of the tabs.
+  const onStackPage = useSegments()[0] !== "(tabs)";
   const { colorScheme } = useColorScheme();
   const isDark = colorScheme === "dark";
   const { profile } = useAuthStore();
@@ -116,7 +124,7 @@ export function WebNavBar() {
         {/* Logo */}
         {/* Real links (<a href>), not Pressables with role="link": react-native-web
             leaves Enter on a link to the browser, which does nothing without an href. */}
-        <Link href={"/(tabs)/feed" as never} asChild>
+        <Link href={"/(tabs)/feed" as never} dismissTo={onStackPage} asChild>
         <Pressable
           accessibilityLabel="Suds home"
           style={{ marginRight: compact ? 8 : 24, flexDirection: "row", alignItems: "center", gap: 8 }}
@@ -139,7 +147,7 @@ export function WebNavBar() {
           {NAV_ITEMS.map((item) => {
             const active = isActive(item.href);
             return (
-              <Link key={item.label} href={item.href as never} asChild>
+              <Link key={item.label} href={item.href as never} dismissTo={onStackPage} asChild>
               <Pressable
                 accessibilityLabel={item.label}
                 style={{
@@ -194,7 +202,7 @@ export function WebNavBar() {
             )}
           </Pressable>
           <Pressable
-            onPress={() => router.push("/(tabs)/log" as never)}
+            onPress={() => (onStackPage ? router.dismissTo("/(tabs)/log" as never) : router.push("/(tabs)/log" as never))}
             accessibilityRole="button"
             accessibilityLabel="Log a drink"
             className="bg-primary rounded-full items-center justify-center"
@@ -228,7 +236,7 @@ export function WebNavBar() {
               )}
             </Pressable>
 
-            {dropdownOpen && <UserDropdown isDark={isDark} onClose={() => setDropdownOpen(false)} />}
+            {dropdownOpen && <UserDropdown isDark={isDark} onStackPage={onStackPage} onClose={() => setDropdownOpen(false)} />}
           </View>
         </View>
       </View>

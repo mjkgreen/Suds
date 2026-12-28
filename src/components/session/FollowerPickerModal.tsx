@@ -67,6 +67,8 @@ const FollowerRow = React.memo(function FollowerRow({
         <Pressable
           onPress={() => onInvite(item)}
           disabled={isInFlight || isSending}
+          accessibilityRole="button"
+          accessibilityLabel={`Invite ${item.display_name ?? item.username}`}
           className="flex-row items-center gap-1 bg-primary rounded-full px-3 py-1.5 active:opacity-70"
         >
           {isInFlight ? (
@@ -162,7 +164,7 @@ export function FollowerPickerModal({
         {/* Header */}
         <View className="flex-row items-center justify-between px-4 py-3 border-b border-border">
           <Text className="text-foreground font-semibold text-base">Invite to Session</Text>
-          <Pressable onPress={onClose} hitSlop={8}>
+          <Pressable onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Close">
             <Ionicons name="close" size={22} color={isDark ? "#9ca3af" : "#6b7280"} />
           </Pressable>
         </View>

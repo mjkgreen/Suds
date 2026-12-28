@@ -68,12 +68,13 @@ async function startTester(browser, persona, outDir) {
 const GLYPHS = require(path.join(__dirname, '../../node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/glyphmaps/Ionicons.json'));
 const h = {
   // Icon-only buttons: find the Ionicons glyph, click its nearest pressable.
-  icon: (page, name, nth = 0) => page.locator(`text="${String.fromCodePoint(GLYPHS[name])}"`).nth(nth),
+  icon: (page, name, nth = 0) => page.locator(`text="${String.fromCodePoint(GLYPHS[name])}"`).filter({ visible: true }).nth(nth),
   // Is the element actually on top at its centre (i.e. could a finger hit it)?
   hittable: (loc) => loc.evaluate(el => { const r = el.getBoundingClientRect(); const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!top && (el === top || el.contains(top)); }).catch(() => false),
   fill: (page, placeholder, value) => page.getByPlaceholder(placeholder, { exact: true }).fill(value),
   tap: (page, text, opts = {}) => page.getByText(text, { exact: true, ...opts }).first().click(),
-  visible: (page, text) => page.getByText(text).first().isVisible().catch(() => false),
+  // Only text on screen: screens further back in the stack stay in the DOM, hidden.
+  visible: (page, text) => page.getByText(text).filter({ visible: true }).first().isVisible().catch(() => false),
 };
 
 module.exports = { chromium, confirmLink, startTester, h, APP, MAILPIT };

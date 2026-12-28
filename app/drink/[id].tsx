@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import React, { useRef, useState } from "react";
-import { ActivityIndicator, Alert, Platform, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, TextInput, View, useWindowDimensions } from "react-native";
 import type { TextInputInstance } from "react-native";
 import { useColorScheme } from "nativewind";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -32,6 +32,7 @@ import { DrinkComment, DrinkLog, DrinkType, Profile } from "@/types/models";
 import { relativeTime, formatDateTime } from "@/utils/dateHelpers";
 import { getDisplayName, getUsername } from "@/utils/profileHelpers";
 import { confirmAction } from "@/lib/dialogs";
+import { chooseAction, chooseReportReason } from "@/lib/actionSheet";
 import { goBack } from "@/lib/navigation";
 
 export default function DrinkDetailScreen() {
@@ -66,11 +67,14 @@ export default function DrinkDetailScreen() {
     await addComment.mutateAsync({ drinkLogId: id, content: trimmed });
   }
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["drinkDetail", id],
     queryFn: async () => {
-      const { data: log, error: logError } = await supabase.from("drink_logs").select("*").eq("id", id!).single();
+      // maybeSingle: a drink that was deleted, or that you can't see, is "not
+      // available" (null), not an error to retry while a spinner runs forever.
+      const { data: log, error: logError } = await supabase.from("drink_logs").select("*").eq("id", id!).maybeSingle();
       if (logError) throw logError;
+      if (!log) return null;
 
       const drinkLog = log as unknown as DrinkLog;
 
@@ -88,13 +92,9 @@ export default function DrinkDetailScreen() {
 
   function handleReportPost() {
     if (!data) return;
-    Alert.alert("Report this post?", "Why are you reporting it?", [
-      { text: "Cancel", style: "cancel" },
-      ...["Spam", "Inappropriate content", "Harassment"].map((reason) => ({
-        text: reason,
-        onPress: () => reportContent.mutate({ targetType: "drink_log" as const, targetId: data.id, reason }),
-      })),
-    ]);
+    void chooseReportReason("Report this post?").then(
+      (reason) => reason && reportContent.mutate({ targetType: "drink_log" as const, targetId: data.id, reason }),
+    );
   }
 
   function handleBlockAuthor() {
@@ -113,24 +113,21 @@ export default function DrinkDetailScreen() {
   }
 
   function handleMoreOptions() {
-    Alert.alert("Options", undefined, [
-      { text: "Cancel", style: "cancel" },
-      ...(isTagged
-        ? [{ text: "Remove Me from Tags", onPress: () => removeMyTag.mutate({ drinkLogId: id!, userId: user!.id }) }]
-        : []),
-      { text: "Report Post", onPress: handleReportPost },
-      { text: "Block User", style: "destructive", onPress: handleBlockAuthor },
-    ]);
+    void chooseAction("Options", [
+      ...(isTagged ? [{ label: "Remove Me from Tags", value: "untag" as const }] : []),
+      { label: "Report Post", value: "report" as const },
+      { label: "Block User", value: "block" as const, destructive: true },
+    ]).then((choice) => {
+      if (choice === "untag") removeMyTag.mutate({ drinkLogId: id!, userId: user!.id });
+      else if (choice === "report") handleReportPost();
+      else if (choice === "block") handleBlockAuthor();
+    });
   }
 
   function handleReportComment(comment: DrinkComment) {
-    Alert.alert("Report this comment?", "Why are you reporting it?", [
-      { text: "Cancel", style: "cancel" },
-      ...["Spam", "Inappropriate content", "Harassment"].map((reason) => ({
-        text: reason,
-        onPress: () => reportContent.mutate({ targetType: "comment" as const, targetId: comment.id, reason }),
-      })),
-    ]);
+    void chooseReportReason("Report this comment?").then(
+      (reason) => reason && reportContent.mutate({ targetType: "comment" as const, targetId: comment.id, reason }),
+    );
   }
 
   async function handleDelete() {
@@ -140,10 +137,36 @@ export default function DrinkDetailScreen() {
     router.replace("/(tabs)/feed");
   }
 
-  if (isLoading || !data) {
+  if (isLoading) {
     return (
       <SafeAreaView className={`flex-1 bg-background items-center justify-center ${isDark ? "dark" : ""}`}>
         <ActivityIndicator size="large" color="#f59e0b" />
+      </SafeAreaView>
+    );
+  }
+
+  if (!data) {
+    return (
+      <SafeAreaView className={`flex-1 bg-background items-center justify-center px-8 gap-3 ${isDark ? "dark" : ""}`}>
+        <Ionicons name={isError ? "cloud-offline-outline" : "eye-off-outline"} size={48} color="#9ca3af" />
+        <Text role="heading" className="text-foreground text-lg font-bold text-center">
+          {isError ? "Couldn't load this drink" : "This drink isn't available"}
+        </Text>
+        <Text className="text-muted-foreground text-sm text-center">
+          {isError
+            ? "Check your connection and try again."
+            : "It may have been deleted, or it's from an account you can't see."}
+        </Text>
+        <View className="flex-row gap-3 mt-2">
+          {isError && (
+            <Pressable onPress={() => void refetch()} accessibilityRole="button" className="bg-primary rounded-full px-5 py-2.5">
+              <Text className="text-primary-foreground font-semibold">Try again</Text>
+            </Pressable>
+          )}
+          <Pressable onPress={() => goBack(router)} accessibilityRole="button" className="border border-border rounded-full px-5 py-2.5">
+            <Text className="text-foreground font-semibold">Go back</Text>
+          </Pressable>
+        </View>
       </SafeAreaView>
     );
   }
@@ -170,21 +193,27 @@ export default function DrinkDetailScreen() {
               shareLink(`/drink/${data.id}`, `Check out ${getDisplayName(data.profile)}'s ${data.drink_name || info.label} on Suds`)
             }
             className="p-2"
+            accessibilityRole="button"
             accessibilityLabel="Share"
           >
             <Ionicons name="paper-plane-outline" size={22} color="orange" />
           </Pressable>
         {isOwner ? (
           <>
-            <Pressable onPress={() => router.push(`/drink/edit/${data?.id}`)} className="p-2">
+            <Pressable
+              onPress={() => router.push(`/drink/edit/${data?.id}`)}
+              className="p-2"
+              accessibilityRole="button"
+              accessibilityLabel="Edit drink"
+            >
               <Ionicons name="pencil-outline" size={22} color="orange" />
             </Pressable>
-            <Pressable onPress={handleDelete} className="p-2">
+            <Pressable onPress={handleDelete} className="p-2" accessibilityRole="button" accessibilityLabel="Delete drink">
               <Ionicons name="trash-outline" size={22} color="#ef4444" />
             </Pressable>
           </>
         ) : (
-          <Pressable onPress={handleMoreOptions} className="p-2">
+          <Pressable onPress={handleMoreOptions} className="p-2" accessibilityRole="button" accessibilityLabel="More options">
             <Ionicons name="ellipsis-horizontal" size={22} color="hsl(var(--muted-foreground))" />
           </Pressable>
         )}
